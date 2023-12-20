@@ -1,0 +1,3 @@
+{
+    "accountCreate": "mutation accountCreate($input: AccountCreateInput!) {\n  accountCreate(input: $input) {\n    password\n    account {\n      username\n      __typename\n    }\n    __typename\n  }\n}"
+}

@@ -1,0 +1,37 @@
+{
+  "root": true,
+  "plugins": ["cypress"],
+  "extends": ["eslint:recommended", "plugin:cypress/recommended"],
+  "env": {
+    "es2023": true,
+    "node": true
+  },
+  "rules": {
+    "camelcase": ["error", { "properties": "always" }],
+    "comma-dangle": "error",
+    "curly": "error",
+    "eqeqeq": "error",
+    "linebreak-style": ["error", "unix"],
+    "no-cond-assign": "error",
+    "no-console": "error",
+    "no-multi-spaces": "error",
+    "no-trailing-spaces": "error",
+    "no-unused-vars": ["error", { "vars": "all", "args": "after-used" }],
+    "quotes": [
+      "error",
+      "single",
+      { "avoidEscape": true, "allowTemplateLiterals": true }
+    ],
+    "semi": "error",
+    "cypress/unsafe-to-chain-command": "off"
+  },
+  "parser": "@babel/eslint-parser",
+  "parserOptions": {
+    "requireConfigFile": false,
+    "ecmaVersion": "latest",
+    "sourceType": "module",
+    "ecmaFeatures": {
+      "impliedStrict": true
+    }
+  }
+}
