@@ -1,0 +1,55 @@
+{
+  "name": "tahoe-tests",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "API and UI tests for IDE project.",
+  "scripts": {
+    "format:write": "npx prettier --write .",
+    "lint:check": "npx eslint .",
+    "lint:fix": "npx eslint --fix .",
+    "open": "npx cypress open",
+    "test:api": "npx cypress run --spec 'tests/api/*.feature' --browser electron -q --headless",
+    "test:ui": "npx cypress run --spec 'tests/ui/*.feature' --browser electron -q"
+  },
+  "prettier": {
+    "trailingComma": "none",
+    "singleQuote": true
+  },
+  "pre-commit": [
+    "lint:fix",
+    "format:write"
+  ],
+  "cypress-cucumber-preprocessor": {
+    "nonGlobalStepDefinitions": false,
+    "stepDefinitions": "src/steps/**/*.js"
+  },
+  "keywords": [
+    "Cypress",
+    "GraphQL",
+    "API",
+    "Node@20",
+    "Testing",
+    "IDE",
+    "MQTT",
+    "Kafka"
+  ],
+  "author": "Almeid Hodzic",
+  "license": "ISC",
+  "devDependencies": {
+    "@babel/eslint-parser": "7.23.3",
+    "axios": "^1.6.2",
+    "cypress": "13.6.1",
+    "cypress-xpath": "2.0.1",
+    "eslint": "8.49.0",
+    "eslint-plugin-cypress": "2.15.1",
+    "pre-commit": "1.2.2",
+    "prettier": "3.0.3",
+    "underscore": "1.13.6"
+  },
+  "dependencies": {
+    "@badeball/cypress-cucumber-preprocessor": "19.2.0",
+    "@bahmutov/cypress-esbuild-preprocessor": "2.2.0",
+    "dotenv": "16.3.1",
+    "loglevel": "1.8.1"
+  }
+}

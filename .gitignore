@@ -1,0 +1,8 @@
+# === Global Rules ===
+.env
+.vscode
+node_modules
+
+# === Specific Rules ===
+videos
+screenshots
