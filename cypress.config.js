@@ -10,6 +10,10 @@ import { createEsbuildPlugin } from '@badeball/cypress-cucumber-preprocessor/esb
 import log, { formatter as f } from './src/lib/log.js';
 import { reportToConsole } from './src/lib/console.info.js';
 
+//#region Tasks
+import { consume, retrieve } from './src/tasks/kafka.js';
+//#endregion
+
 dotenv.config();
 
 export default defineConfig({
@@ -41,6 +45,15 @@ export default defineConfig({
 
       on('before:run', async () => {
         log.info(f('Preparing ..'));
+      });
+
+      on('task', {
+        kafkaSubscribe() {
+          return consume();
+        },
+        kafkaDisconnect() {
+          return retrieve();
+        }
       });
 
       on('after:run', async (summary) => {

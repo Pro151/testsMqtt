@@ -1,12 +1,13 @@
 import { LoginPage } from '../login.page.js';
 import { DashboardPage } from '../dashboard.page';
-import { UNSPage } from '../uns.page.js';
+import { UNSExplorePage } from '../uns.page.js';
 import { SecurityPage } from '../security.page';
 import { MQTTPage } from '../mqtt.page.js';
 import { DataEnricherPage } from '../dataenricher.page.js';
 
 //#region subMenu pages
 import { AuthenticationPage } from '../authentication.page.js';
+import { IntegrationsPage } from '../integrations.page.js';
 //#endregion
 
 export function getFromFactory(page) {
@@ -18,14 +19,14 @@ export function getFromFactory(page) {
     case 'dashboard':
       page = new DashboardPage();
       break;
-    case 'uns':
-      page = new UNSPage();
-      break;
     case 'security':
       page = new SecurityPage();
       break;
     case 'mqtt':
       page = new MQTTPage();
+      break;
+    case 'integrations':
+      page = new IntegrationsPage();
       break;
     case 'dataenricher':
       page = new DataEnricherPage();
@@ -33,6 +34,9 @@ export function getFromFactory(page) {
     //#region subMenu
     case 'authentication':
       page = new AuthenticationPage();
+      break;
+    case 'explore':
+      page = new UNSExplorePage();
       break;
     //#endregion
 

@@ -6,3 +6,4 @@ node_modules
 # === Specific Rules ===
 videos
 screenshots
+debug.feature

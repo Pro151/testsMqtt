@@ -1,4 +1,9 @@
-let scope = new Object();
+let scope = new Object({
+  publish: [],
+  subscribe: [],
+  response: {},
+  kafka: []
+});
 
 const getRandomNumber = () => {
   return Math.floor(Math.random() * 899999 + 100000);
@@ -14,14 +19,6 @@ const getRandomChars = (length = 6) => {
   }
   return result;
 };
-
-export function dataDump(action, item, value = '') {
-  if (action === 'get') {
-    return scope[item];
-  } else if (action === 'set') {
-    scope[item] = value;
-  }
-}
 
 export function unwrap(str) {
   let first, second, third, random;
@@ -62,16 +59,47 @@ export function unwrapTable(obj) {
   return obj;
 }
 
-export function analyze(response, data) {
-  data.forEach((item) => {
-    item.Check === 'response.status'
-      ? new Function(
+export function compare(key, firstParam, condition, secondParam) {
+  switch (key) {
+    case 'assert':
+      if (firstParam === 'response.status') {
+        return new Function(
           'response',
-          `expect(${item.Check}).${item.Condition}(${item.Value})`
-        )
-      : new Function(
-          'response',
-          `expect(${item.Check}).${item.Condition}(unwrap('${item.Value}'))`
+          `expect(${firstParam}).${condition}(${secondParam})`
         );
-  });
+      } else {
+        return new Function(
+          'response',
+          `expect(${firstParam}).${condition}('${secondParam}')`
+        );
+      }
+    case 'compare':
+      return new Function(
+        'responseOld',
+        'responseNew',
+        `expect(${firstParam}).${condition}(${secondParam})`
+      );
+    default:
+      break;
+  }
+}
+
+export function getValue(value) {
+  return scope[value];
+}
+
+export function setValue(item, value) {
+  return (scope[item] = value);
+}
+
+export function updateStack(msg, operation) {
+  return scope[operation].push(msg);
+}
+
+export function getStack(operation) {
+  return scope[operation];
+}
+
+export function replace(str) {
+  return str.replace(/\s/g, '');
 }

@@ -1,0 +1,19 @@
+{
+    "account": {
+        "query": {
+            "account": "query Account {\n  account {\n    clients {\n      id\n      connected\n      protoLevel\n      remote\n      lastSeen\n      __typename\n    }\n    id\n    username\n    enabled\n    rules {\n      id\n      path\n      perm\n      __typename\n    }\n    __typename\n  }\n}",
+            "accountDetails": {}
+        },
+        "mutation": {
+            "accountCreate": "mutation accountCreate($input: AccountCreateInput!) {\n  accountCreate(input: $input) {\n    password\n    account {\n      username\n      __typename\n    }\n    __typename\n  }\n}",
+            "accountUpdate": "mutation accountUpdate($input: AccountUpdateInput!) {\n  accountUpdate(input: $input) {\n    password\n    account {\n      username\n      __typename\n    }\n    __typename\n  }\n}",
+            "accountAddRules": "mutation accountAddRules($input: AccountAddRulesInput!) {\n  accountAddRules(input: $input) {\n    account {\n      id\n      username\n      rules {\n        id\n        path\n        perm\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}"
+        }
+    },
+    "integrations-kafka": {
+        "mutation": {
+            "KafkaUpdatePubFilters": "mutation KafkaUpdatePubFilters($input: kafkaUpdatePubFiltersInput!) {\n  kafkaUpdatePubFilters(input: $input) {\n    filters\n    __typename\n  }\n}",
+            "KafkaUpdateAndReconnect": "mutation KafkaUpdateAndReconnect($input: kafkaUpdateAndReconnectInput!) {\n  kafkaUpdateAndReconnect(input: $input) {\n    cfg {\n      Name\n      Enabled\n      Brokers\n      Balancer\n      Topic\n      Username\n      Password\n      AuthMethod\n      RequireSsl\n      TrustedCaChain\n      Compression\n      RequiredAcks\n      WriteTimeoutSec\n      __typename\n    }\n    __typename\n  }\n}"
+        }
+    }
+}
