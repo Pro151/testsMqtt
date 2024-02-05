@@ -1,15 +1,13 @@
 import { When, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { getFromFactory } from '../../pages/construct/ide.factory';
-import { unwrap, dataDump } from '../../pages/construct/helper';
+import { unwrap, setValue, getValue } from '../../pages/construct/helper';
 
 When(
   /^I copy-to-clipboard as '(.*)' from (.*) element on the '(.*)' page$/,
   (alias, el, page) => {
     let pg = getFromFactory(page);
     alias = unwrap(alias);
-    return pg[el]
-      .invoke('val')
-      .then((txtVal) => dataDump('set', alias, txtVal));
+    return pg[el].invoke('val').then((txtVal) => setValue(alias, txtVal));
   }
 );
 
@@ -19,6 +17,17 @@ Then(
     const waitTime = Cypress.env('wait1');
     let pg = getFromFactory(page);
     alias = unwrap(alias);
-    return pg[el].click().clear().type(dataDump('get', alias)).wait(waitTime);
+    return pg[el].click().clear().type(getValue(alias)).wait(waitTime);
+  }
+);
+
+Then(
+  /^I check that '(.*)' connector is in status '(.*)' on the 'Integrations' page$/,
+  (connectorIdentifier, status) => {
+    let pg = getFromFactory('Integrations');
+
+    return pg
+      .getConnectorStatus(connectorIdentifier, status)
+      .should('be.visible');
   }
 );

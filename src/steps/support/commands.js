@@ -25,3 +25,15 @@
 //
 // -- This will overwrite an existing command --
 // Cypress.Commands.overwrite('visit', (originalFn, url, options) => { ... })
+
+Cypress.Commands.add('graphQL', (token, endpoint, method, body) => {
+  cy.request({
+    method: method,
+    url: endpoint,
+    body: body,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    }
+  });
+});

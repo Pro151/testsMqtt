@@ -15,6 +15,10 @@ class SideNav {
     return cy.get('a[href="/broker"]').first();
   }
 
+  get integrations() {
+    return cy.get('a[href="/integrations"]').first();
+  }
+
   get dataenricher() {
     return cy.xpath('//mat-icon[.="route"]').first();
   }

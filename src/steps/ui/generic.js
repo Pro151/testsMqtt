@@ -1,19 +1,24 @@
-import { Given, When } from '@badeball/cypress-cucumber-preprocessor';
+import { Given, When, Then } from '@badeball/cypress-cucumber-preprocessor';
 import SideNav from '../../pages/construct/ide.sidenav';
 import { getFromFactory } from '../../pages/construct/ide.factory';
-import { unwrap } from '../../pages/construct/helper';
+import { unwrap, replace } from '../../pages/construct/helper';
 
 Given(/^I visit IDE '(.*)' url$/, (route) => {
   route = route.toLowerCase();
   cy.visit(`${route}`);
 });
 
+Given(/^I wait (.*) second-s$/, (sec) => {
+  cy.wait(sec * 1000);
+});
+
 When('I reload the current page', () => {
+  cy.log('Refreshing browser ..');
   cy.reload();
 });
 
 When(/^I open '(.*)' (menu item|sub-menu item)$/, (menuItem, spec) => {
-  const waitTime = Cypress.env('wait1');
+  const waitTime = Cypress.env('wait2');
   if (spec === 'menu item') {
     SideNav[menuItem.toLowerCase()].click().wait(waitTime);
   } else if (spec === 'sub-menu item') {
@@ -24,7 +29,7 @@ When(/^I open '(.*)' (menu item|sub-menu item)$/, (menuItem, spec) => {
 });
 
 When(
-  /^I (click|force-click|click-wait) on the (.*) element on the '(.*)' page$/,
+  /^I (click|force-click|click-wait|wait-click) on the (.*) element on the '(.*)' page$/,
   (x, el, page, t = 500) => {
     let force = { force: false };
 
@@ -32,10 +37,13 @@ When(
       t = Cypress.env('waitShort');
     } else if (x === 'force-click') {
       force.force = true;
+    } else if (x === 'wait-click') {
+      cy.wait(Cypress.env('waitShort'));
     }
 
     page = page.toLowerCase();
     let pg = getFromFactory(page);
+    cy.log('Click: ' + el);
     return pg[el].click(force).wait(t);
   }
 );
@@ -49,25 +57,54 @@ When(
     txt = unwrap(txt);
     page = page.toLowerCase();
     let pg = getFromFactory(page);
+    cy.log('Set txt: ' + txt);
     return pg[el].click().clear().type(txt).wait(t);
   }
 );
 
 When(/^I select '(.*)' tab on the '(.*)' page$/, (tab, page) => {
   let pg = getFromFactory(page);
+  cy.log('Select tab: ' + tab);
   return pg.selectTab(tab);
 });
-
-When(
-  /^I select '(.*)' option for '(.*)' on the '(.*)' page$/,
-  (option, id, page) => {
-    let pg = getFromFactory(page);
-    return pg.selectOption(option, id);
-  }
-);
 
 When(/^I open options for table item '(.*)' in the '(.*)' page$/, (n, page) => {
   n = unwrap(n);
   let pg = getFromFactory(page);
   return pg.selectOptions(n).click({ force: true }).wait(Cypress.env('wait1'));
 });
+
+When(
+  /^I (enable|disable) (.*) switch in the '(.*)' page$/,
+  (action, el, page) => {
+    let pg = getFromFactory(page);
+
+    if (action === 'enable') {
+      pg[el].check({ force: true }).wait(Cypress.env('wait1'));
+    } else if (action === 'disable') {
+      pg[el].uncheck({ force: true }).wait(Cypress.env('wait1'));
+    }
+  }
+);
+
+When(
+  /^I select '(.*)' option for '(.*)' in the '(.*)' page$/,
+  (option, id, page) => {
+    option = unwrap(option);
+    let pg = getFromFactory(page);
+    cy.log('Select option: ' + option);
+    return pg.selectOption(option, id);
+  }
+);
+
+Then(
+  /^I check that (.*) element with '(.*)' text is (displayed|not displayed) in the '(.*)' page$/,
+  (el, txt, c, page) => {
+    let pg = getFromFactory(page);
+    if (c === 'displayed') {
+      pg[el].contains(replace(txt)).should('exist');
+    } else if (c === 'not displayed') {
+      pg[el].contains(replace(txt)).should('not.exist');
+    }
+  }
+);

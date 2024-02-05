@@ -1,7 +1,0 @@
-{
-    "account": {
-        "operationName": "Account",
-        "variables": {},
-        "query": "query Account {\n  account {\n    clients {\n      id\n      connected\n      protoLevel\n      remote\n      lastSeen\n      __typename\n    }\n    id\n    username\n    enabled\n    rules {\n      id\n      path\n      perm\n      __typename\n    }\n    __typename\n  }\n}"
-    }
-}
