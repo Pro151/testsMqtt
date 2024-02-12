@@ -28,9 +28,11 @@ test-integration:
     DOCKER_HOST: 'tcp://docker:2375'
     DOCKER_TLS_CERTDIR: ''
     DOCKER_DRIVER: overlay2
+    UPSTREAM: $UPSTREAM
   before_script:
     - npm ci
   script:
     - npm run mocha:integration
-  only:
-    - triggers
+  rules:
+    - if: $UPSTREAM == "true"
+      when: always
