@@ -1,0 +1,36 @@
+image: almeidh/ide:latest
+
+stages:
+  - code-analysis
+  - test
+
+.runner-tags: &runner-tags
+  tags:
+    - docker
+
+lint:
+  <<: *runner-tags
+  stage: code-analysis
+  only:
+    - merge_requests
+  before_script:
+    - npm ci
+  script:
+    - npm run lint:check
+
+test-integration:
+  stage: test
+  <<: *runner-tags
+  services:
+    - name: docker:dind
+      command: ['--tls=false']
+  variables:
+    DOCKER_HOST: 'tcp://docker:2375'
+    DOCKER_TLS_CERTDIR: ''
+    DOCKER_DRIVER: overlay2
+  before_script:
+    - npm ci
+  script:
+    - npm run mocha:integration
+  only:
+    - triggers
