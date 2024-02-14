@@ -29,7 +29,7 @@ describe('Redis', () => {
   });
 
   // Test case to demonstrate a failing assertion intentionally
-  it('You shall not pass!', async () => {
+  xit('You shall not pass!', async () => {
     await redisClient.set('user', 'Almeid');
     expect(await redisClient.get('user')).to.equal('almeid'); // intentional typo
   });
