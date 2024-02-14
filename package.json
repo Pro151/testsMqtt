@@ -14,7 +14,8 @@
     "test:api": "npx cypress run --spec 'tests/api/*.feature' --browser electron -q --headless",
     "test:ui": "npx cypress run --spec 'tests/ui/*.feature' --browser electron -q",
     "test:integrations": "npx cypress run --spec 'tests/**/*.feature' --env tags=@integrations --browser electron -q",
-    "mocha:integration": "npx mocha ./tests/integration --timeout 300000"
+    "mocha:integration": "npx mocha ./tests/integration --timeout 300000",
+    "data-races": "npx mocha ./tests/integration --grep @dr --timeout 300000"
   },
   "prettier": {
     "trailingComma": "none",
@@ -60,7 +61,7 @@
     "eslint": "8.49.0",
     "kafkajs": "2.2.4",
     "mocha": "10.2.0",
-    "axios": "1.6.2",
+    "axios": "1.6.7",
     "chai": "5.0.3",
     "mqtt": "5.3.4"
   }
