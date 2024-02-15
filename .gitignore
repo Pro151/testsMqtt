@@ -7,3 +7,4 @@ node_modules
 videos
 screenshots
 debug.feature
+mocha-dr.log

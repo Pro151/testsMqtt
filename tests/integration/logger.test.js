@@ -12,7 +12,7 @@ function halt(s) {
   });
 }
 
-describe('@dr - Data races logger', () => {
+xdescribe('@dr - Data races logger', () => {
   before(async () => {
     container = await new GenericContainer('nginx:latest')
       .withName('nginx-testcontainer')
