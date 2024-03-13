@@ -103,3 +103,9 @@ export function getStack(operation) {
 export function replace(str) {
   return str.replace(/\s/g, '');
 }
+
+export function halt(s) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, s * 1000);
+  });
+}

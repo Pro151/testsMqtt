@@ -8,31 +8,58 @@ stages:
   tags:
     - docker
 
+.variables: &variables
+  variables:
+    DOCKER_HOST: 'tcp://docker:2375'
+    DOCKER_TLS_CERTDIR: ''
+    DOCKER_DRIVER: overlay2
+    UPSTREAM: $UPSTREAM
+    NODE_TLS_REJECT_UNAUTHORIZED: 0
+    TEST_URL: $TEST_URL
+    TEST_USERNAME: 'admin'
+    TEST_PASSWORD: $TEST_PASSWORD
+
 lint:
   <<: *runner-tags
   stage: code-analysis
   only:
     - merge_requests
   before_script:
-    - npm ci
+    - npm run unzip
   script:
     - npm run lint:check
 
-test-integration:
+test-base:
   stage: test
   <<: *runner-tags
+  <<: *variables
   services:
     - name: docker:dind
       command: ['--tls=false']
-  variables:
-    DOCKER_HOST: 'tcp://docker:2375'
-    DOCKER_TLS_CERTDIR: ''
-    DOCKER_DRIVER: overlay2
-    UPSTREAM: $UPSTREAM
   before_script:
-    - npm ci
+    - npm run unzip
+    - cp ./docker/.env-template ./.env
   script:
-    - npm run mocha:integration
+    - npm run tc:integration
+  artifacts:
+    untracked: false
+    when: on_failure
+    expire_in: '7 days'
+    paths:
+      - mocha/mocha-dr.log
+  rules:
+    - when: never
+
+test-containers-tahoe-tests:
+  extends: test-base
+  rules:
+    - if: $UPSTREAM == "true"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: always
+
+test-integration-upstream:
+  extends: test-base
   rules:
     - if: $UPSTREAM == "true"
       when: always

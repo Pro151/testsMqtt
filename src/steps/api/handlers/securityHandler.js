@@ -14,7 +14,7 @@ export async function getAccountId(token, username) {
     },
     data: {
       operationName: 'Account',
-      query: APIs.account.query.account,
+      query: APIs.account.query.Account,
       variables: {}
     }
   });

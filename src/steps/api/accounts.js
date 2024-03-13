@@ -42,7 +42,7 @@ Given(/^I (test|run) 'Account' query with username '(.*)'$/, (use, uname) => {
     .then((tkn) =>
       cy.graphQL(tkn, GQL_ENDPOINT, 'POST', {
         operationName: 'Account',
-        query: APIs.account.query.account,
+        query: APIs.account.query.Account,
         variables: {}
       })
     )

@@ -8,3 +8,9 @@ videos
 screenshots
 debug.feature
 mocha-dr.log
+*.graphql
+
+# === Docker Specific Rules ===
+de-data
+postgresql-data
+redis-data

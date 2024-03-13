@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 
 import mqtt from 'mqtt';
-import { updateStack } from '../../../../src/pages/construct/helper';
+import { updateStack } from '../../../../src/pages/construct/helper.js';
 
 export function publishToMQTT(url, options, topic, msg) {
   const client = mqtt.connect(url, options);

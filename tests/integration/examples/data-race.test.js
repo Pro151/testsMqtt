@@ -23,7 +23,7 @@ function halt(s) {
   });
 }
 
-describe('@dr - Data races - Test collection', () => {
+describe('@example - Data races - Test collection', () => {
   it('test 1', async () => {
     await halt(2);
   });

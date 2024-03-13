@@ -1,13 +1,27 @@
 {
     "account": {
         "query": {
-            "account": "query Account {\n  account {\n    clients {\n      id\n      connected\n      protoLevel\n      remote\n      lastSeen\n      __typename\n    }\n    id\n    username\n    enabled\n    rules {\n      id\n      path\n      perm\n      __typename\n    }\n    __typename\n  }\n}",
-            "accountDetails": {}
+            "Account": "query Account {\n  account {\n    clients {\n      id\n      connected\n      protoLevel\n      remote\n      lastSeen\n      __typename\n    }\n    id\n    username\n    acType\n    enabled\n    rules {\n      id\n      path\n      perm\n      __typename\n    }\n    __typename\n  }\n}",
+            "AccountDetails": "query AccountDetails($input: UUID!) {\n  account(id: $input) {\n    clients {\n      id\n      connected\n      protoLevel\n      remote\n      lastSeen\n      __typename\n    }\n    id\n    username\n    acType\n    enabled\n    rules {\n      id\n      path\n      perm\n      __typename\n    }\n    __typename\n  }\n}"
         },
         "mutation": {
             "accountCreate": "mutation accountCreate($input: AccountCreateInput!) {\n  accountCreate(input: $input) {\n    password\n    account {\n      username\n      __typename\n    }\n    __typename\n  }\n}",
             "accountUpdate": "mutation accountUpdate($input: AccountUpdateInput!) {\n  accountUpdate(input: $input) {\n    password\n    account {\n      username\n      __typename\n    }\n    __typename\n  }\n}",
-            "accountAddRules": "mutation accountAddRules($input: AccountAddRulesInput!) {\n  accountAddRules(input: $input) {\n    account {\n      id\n      username\n      rules {\n        id\n        path\n        perm\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}"
+            "accountDelete": "mutation accountDelete($input: AccountDeleteInput!) {\n  accountDelete(input: $input) {\n    __typename\n  }\n}",
+            "accountDisable": "mutation accountDisable($input: AccountDisableInput!) {\n  accountDisable(input: $input) {\n    account {\n      username\n      enabled\n      __typename\n    }\n    __typename\n  }\n}",
+            "accountEnable": "mutation accountEnable($input: AccountEnableInput!) {\n  accountEnable(input: $input) {\n    account {\n      username\n      enabled\n      __typename\n    }\n    __typename\n  }\n}",
+            "accountAddRules": "mutation accountAddRules($input: AccountAddRulesInput!) {\n  accountAddRules(input: $input) {\n    account {\n      id\n      username\n      rules {\n        id\n        path\n        perm\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+            "accountRemoveRules": "mutation accountRemoveRules($input: AccountRemoveRulesInput!) {\n  accountRemoveRules(input: $input) {\n    account {\n      id\n      username\n      rules {\n        id\n        path\n        perm\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+            "accountUpdateRules": "mutation accountUpdateRules($input: AccountUpdateRulesInput!) {\n  accountUpdateRules(input: $input) {\n    account {\n      id\n      username\n      rules {\n        id\n        path\n        perm\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+            "CreateToken": "mutation CreateToken($input: CreateTokenRequest!) {\n  createToken(input: $input) {\n    token\n    __typename\n  }\n}"
+        }
+    },
+    "broker": {
+        "query": {
+            "Clients": "query Clients {\n  clients {\n    id\n    connected\n    protoLevel\n    remote\n    lastSeen\n    account {\n      id\n      username\n      acType\n      enabled\n      __typename\n    }\n    __typename\n  }\n}",
+            "ClientsDetails": "query ClientsDetails($input: [String!]) {\n  clients(ids: $input) {\n    id\n    connected\n    protoLevel\n    remote\n    lastSeen\n    account {\n      id\n      username\n      acType\n      enabled\n      __typename\n    }\n    pubTopics {\n      path\n      lastSeen\n      pubRate\n      byteCount\n      msgCount\n      clients\n      lastVal {\n        timestamp\n        deviceName\n        tagName\n        datatype\n        value\n        __typename\n      }\n      __typename\n    }\n    pubTopicsRejected {\n      path\n      lastSeen\n      pubRate\n      byteCount\n      msgCount\n      clients\n      lastVal {\n        timestamp\n        deviceName\n        tagName\n        datatype\n        value\n        __typename\n      }\n      __typename\n    }\n    subTopics {\n      path\n      lastSeen\n      pubRate\n      byteCount\n      msgCount\n      clients\n      lastVal {\n        timestamp\n        deviceName\n        tagName\n        datatype\n        value\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+            "ServerInfo": "query ServerInfo {\n  server {\n    info {\n      version\n      uptime\n      bytesSent\n      bytesRcvd\n      msgSent\n      msgRcvd\n      msgDropped\n      packetsSent\n      packetsRcvd\n      clientsConnected\n      clientsDisconnected\n      clientsMax\n      clientsTotal\n      subscriptions\n      __typename\n    }\n    __typename\n  }\n}",
+            "ServerConfig": "query ServerConfig {\n  server {\n    config {\n      ssl {\n        cert\n        ca\n        socketTLS {\n          port\n          enabled\n          __typename\n        }\n        socketWSS {\n          port\n          enabled\n          __typename\n        }\n        __typename\n      }\n      socketTCP {\n        port\n        enabled\n        __typename\n      }\n      socketWS {\n        port\n        enabled\n        __typename\n      }\n      socketHealthCheck {\n        port\n        enabled\n        __typename\n      }\n      sslEnabled\n      updateEnabled\n      __typename\n    }\n    __typename\n  }\n}"
         }
     },
     "integrations-kafka": {
