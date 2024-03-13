@@ -6,7 +6,7 @@ const { createClient } = ar;
 const { GenericContainer } = tc;
 const { expect } = chai;
 
-describe('Redis', () => {
+describe('@example - Redis', () => {
   let container;
   let redisClient;
 

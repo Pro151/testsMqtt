@@ -10,7 +10,7 @@ const { expect } = chai;
 const kafkaMsgs = [];
 const sleep = (s) => new Promise((resolve) => setTimeout(resolve, s * 1000));
 
-describe('Kafka', () => {
+describe('@example - Kafka', () => {
   let kafkaContainer;
   let kafkaClient;
   let consumer;

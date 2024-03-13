@@ -1,0 +1,150 @@
+version: '3.8'
+
+services:
+  tahoe-ui:
+    container_name: tahoe_webui
+    image: '$WEBUI_IMAGE:$WEBUI_TAG'
+    restart: 'unless-stopped'
+    environment:
+      KEYCLOAK_SERVER: 'http://keycloak:8080'
+      MQTT_API_SERVER: 'http://tahoe-mqtt:8080'
+      MQTT_WS_SERVER: 'http://tahoe-mqtt:1882'
+      RUN_IN_DOCKER_COMPOSE: 'true'
+      DE_SERVER: 'http://tahoe-de:8080'
+    networks:
+      - custom-tahoe
+    ports:
+      - '80:80'
+      - '443:443'
+    depends_on:
+      keycloak:
+        condition: service_started
+    volumes:
+      - './nginx-ssl:/etc/nginx/ssl'
+
+  tahoe-de:
+    container_name: tahoe_de
+    image: '$DE_IMAGE:$DE_TAG'
+    restart: 'unless-stopped'
+    environment:
+      KEYCLOAK_AUTH: 'true'
+      KEYCLOAK_URL: 'http://keycloak:8080/auth'
+    networks:
+      - custom-tahoe
+    depends_on:
+      keycloak:
+        condition: service_started
+    volumes:
+      - './de-data:/opt/de/data'
+
+  keycloak:
+    container_name: tahoe_keycloak
+    image: '$KEYCLOAK_IMAGE:$KEYCLOAK_TAG'
+    restart: 'unless-stopped'
+    networks:
+      - custom-tahoe
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB_SCHEMA: ${KEYCLOAK_SCHEMA}
+      KC_DB_USERNAME: ${KEYCLOAK_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_PASSWORD}
+      KC_DB_URL_PORT: 5432
+      KC_DB_URL_HOST: 'postgres'
+      KC_DB_URL_DATABASE: ${KEYCLOAK_DB}
+    command: 'start --optimized --import-realm'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  tahoe-mqtt:
+    container_name: tahoe_mqtt
+    image: '$MQTT_IMAGE:$MQTT_TAG'
+    restart: 'unless-stopped'
+    environment:
+      DB_URL: 'postgres://${MQTT_ADMIN_USER}:${MQTT_ADMIN_PASSWORD}@postgres:5432/${MQTT_DB}?search_path=${MQTT_SCHEMA}&sslmode=disable'
+      SSL_CERT_KEY: '/ssl/broker.key'
+      SSL_CERT: '/ssl/broker.pem'
+      SSL_CA_CHAIN: '/ssl/broker-ca-chain.pem'
+      SSL_ENABLED: 'true'
+      MQTT_API_CONFIG_ENABLE: 'false'
+      REDIS_ENABLED: true
+      REDIS_ADDR: 'redis:6379'
+      KEYCLOAK_URL: 'http://keycloak:8080/auth'
+      KEYCLOAK_REALM: 'standalone'
+      UPGRADE_DIR: '/upgrade'
+      UPDATER_URL: 'http://${VM_IP_ADDR}:9000/hook/ide-upgrade'
+      UPDATER_KEY: '${UPDATER_KEY}'
+      UPGRADE_LOG: '/var/log/ide/ide-upgrade.log'
+      BUILD_VERSION: '${BUILD_VERSION}'
+      BUILD_TIME: '${BUILD_TIME}'
+    ports:
+      - '1883:1883'
+      - '1882:1882'
+      - '8882:8882'
+      - '8883:8883'
+    networks:
+      - custom-tahoe
+    depends_on:
+      tahoe-mqtt-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    command: 'single run'
+    volumes:
+      - './nginx-ssl:/ssl:ro'
+      - './upgrade:/upgrade'
+      - '/var/log/ide:/var/log/ide:ro'
+
+  tahoe-mqtt-migrate:
+    container_name: tahoe_mqtt_migrate
+    image: '$MQTT_IMAGE:$MQTT_TAG'
+    restart: 'on-failure'
+    command: 'admin migrate up'
+    environment:
+      DB_URL: 'postgres://${MQTT_ADMIN_USER}:${MQTT_ADMIN_PASSWORD}@postgres:5432/${MQTT_DB}?search_path=${MQTT_SCHEMA}&sslmode=disable'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - custom-tahoe
+
+  postgres:
+    container_name: postgres
+    image: postgres:16.1
+    restart: 'unless-stopped'
+    environment:
+      POSTGRES_USER: '${POSTGRES_USER}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
+      KEYCLOAK_DB: ${KEYCLOAK_DB}
+      MQTT_DB: ${MQTT_DB}
+      MQTT_ADMIN_USER: ${MQTT_ADMIN_USER}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+      MQTT_APP_USER: ${MQTT_APP_USER}
+      MQTT_APP_PASSWORD: ${MQTT_APP_PASSWORD}
+      MQTT_SCHEMA: ${MQTT_SCHEMA}
+      KEYCLOAK_USER: ${KEYCLOAK_USER}
+      KEYCLOAK_PASSWORD: ${KEYCLOAK_PASSWORD}
+      KEYCLOAK_SCHEMA: ${KEYCLOAK_SCHEMA}
+    volumes:
+      - './postgresql-data:/var/lib/postgresql/data'
+      - './postgresql-init-db.sh:/docker-entrypoint-initdb.d/postgresql-init-db.sh'
+    networks:
+      - custom-tahoe
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    container_name: redis
+    image: redis:7.2.3-bookworm
+    restart: 'unless-stopped'
+    networks:
+      - custom-tahoe
+    volumes:
+      - './redis-data:/data'
+
+networks:
+  custom-tahoe:
