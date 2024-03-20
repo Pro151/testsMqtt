@@ -5,7 +5,6 @@ import path from 'path';
 import * as fs from 'fs';
 import * as chai from 'chai';
 import tc, { Wait } from 'testcontainers';
-import dotenv from 'dotenv';
 import { halt, unwrap } from '../../../src/pages/construct/helper.js';
 import {
   keycloakGetAdminToken,
@@ -17,8 +16,6 @@ import { Account } from '../../../src/integration/handlers/Account.js';
 
 const { DockerComposeEnvironment } = tc;
 const expect = chai.expect;
-
-dotenv.config({});
 
 describe('@compose - Integration tests suite with compose', async function () {
   let url;

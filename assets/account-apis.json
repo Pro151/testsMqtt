@@ -24,6 +24,13 @@
             "ServerConfig": "query ServerConfig {\n  server {\n    config {\n      ssl {\n        cert\n        ca\n        socketTLS {\n          port\n          enabled\n          __typename\n        }\n        socketWSS {\n          port\n          enabled\n          __typename\n        }\n        __typename\n      }\n      socketTCP {\n        port\n        enabled\n        __typename\n      }\n      socketWS {\n        port\n        enabled\n        __typename\n      }\n      socketHealthCheck {\n        port\n        enabled\n        __typename\n      }\n      sslEnabled\n      updateEnabled\n      __typename\n    }\n    __typename\n  }\n}"
         }
     },
+    "dashboard": {
+        "query": {
+            "Version": "query Version {\n  version {\n    version\n    __typename\n  }\n}",
+            "DashboardData": "query DashboardData {\n  server {\n    info {\n      version\n      uptime\n      bytesSent\n      bytesRcvd\n      msgSent\n      msgRcvd\n      msgDropped\n      packetsSent\n      packetsRcvd\n      clientsConnected\n      clientsDisconnected\n      clientsMax\n      clientsTotal\n      subscriptions\n      __typename\n    }\n    __typename\n  }\n  kafka {\n    status {\n      active\n      __typename\n    }\n    __typename\n  }\n}",
+            "Topics": "query Topics {\n  topics {\n    path\n    lastSeen\n    pubRate\n    byteCount\n    msgCount\n    lastVal {\n      timestamp\n      deviceName\n      tagName\n      datatype\n      value\n      __typename\n    }\n    __typename\n  }\n}"
+        }
+    },
     "integrations-kafka": {
         "mutation": {
             "KafkaUpdatePubFilters": "mutation KafkaUpdatePubFilters($input: kafkaUpdatePubFiltersInput!) {\n  kafkaUpdatePubFilters(input: $input) {\n    filters\n    __typename\n  }\n}",
