@@ -1,7 +1,6 @@
 /* eslint-disable no-console */
 
 import * as chai from 'chai';
-import dotenv from 'dotenv';
 import * as MQTT from 'async-mqtt';
 import { unwrap } from '../../../src/pages/construct/helper.js';
 import {
@@ -15,16 +14,11 @@ import { Account } from '../../../src/integration/handlers/Account.js';
 
 const expect = chai.expect;
 
-dotenv.config({});
-
 describe('@local - Run specific tests locally', async function () {
   let url;
-  const host =
-    process.env.CI_PIPELINE_SOURCE === 'merge_request_event'
-      ? 'docker'
-      : 'localhost';
+  const host = process.env.CI_PIPELINE_SOURCE ? 'docker' : 'localhost';
 
-  before(async () => {
+  before(async function () {
     url = `https://localhost`;
 
     const adminToken = await keycloakGetAdminToken(url);
@@ -32,14 +26,14 @@ describe('@local - Run specific tests locally', async function () {
     return keycloakUserResetPassword(url, adminToken, userId);
   });
 
-  it('Should get all clients', async () => {
+  it('Should get all clients', async function () {
     const token = await authenticate(url);
     const handler = new Broker(url, token);
     const res = await handler.getClients();
     expect(res.status).to.equal(200);
   });
 
-  it('Should get client details', async () => {
+  it('Should get client details', async function () {
     const username = unwrap('user{create_randint}');
     const token = await authenticate(url);
     const handler = new Broker(url, token);
@@ -67,7 +61,7 @@ describe('@local - Run specific tests locally', async function () {
     return mqttClient.end();
   });
 
-  it('Should get server info', async () => {
+  it('Should get server info', async function () {
     const token = await authenticate(url);
     const handler = new Broker(url, token);
     const res = await handler.getServerInfo();
@@ -78,7 +72,7 @@ describe('@local - Run specific tests locally', async function () {
     expect(res.data.data.server.info).to.have.property('clientsConnected');
   });
 
-  it('Should get server config', async () => {
+  it('Should get server config', async function () {
     const token = await authenticate(url);
     const handler = new Broker(url, token);
     const res = await handler.getServerConfig();

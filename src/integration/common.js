@@ -1,10 +1,7 @@
 import axios from 'axios';
 import { createRequire } from 'module';
-import dotenv from 'dotenv';
 const require = createRequire(import.meta.url);
 const APIs = require('../../assets/account-apis.json');
-
-dotenv.config();
 
 let headers = {
   'Content-Type': 'application/json',

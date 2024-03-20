@@ -47,5 +47,3 @@ Scenarios:
 ### Reporting
 
 - [x] Console reporter
-- [] Slack reporter
-- [] Testrail reporter

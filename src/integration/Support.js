@@ -6,6 +6,7 @@ export const Method = {
 export const Component = {
   ACCOUNTS: 'account',
   BROKER: 'broker',
+  DASHBOARD: 'dashboard',
   INTEGRATIONS: 'integrations-kafka'
 };
 
