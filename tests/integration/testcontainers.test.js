@@ -18,7 +18,7 @@ describe('@testcontainers - Litmus UNS', function () {
 
   //#region configuration
   before(async function () {
-    await env.createEnvironment();
+    return env.createEnvironment();
   });
 
   after(async function () {

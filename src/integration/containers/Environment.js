@@ -2,7 +2,9 @@
 
 import * as fs from 'fs';
 import path from 'path';
+import { exec } from 'child_process';
 import tc, { Network, Wait } from 'testcontainers';
+import { halt } from '../../../src/pages/construct/helper.js';
 
 import {
   keycloakGetAdminToken,
@@ -42,9 +44,12 @@ export class Environment {
     await this._migrationContainer(network);
     await this._keycloakContainer(network);
     await this._deContainer(network);
-
+    await this._listDockerContainers();
     const mqtt = await this._mqttContainer(network);
+    await this._listDockerContainers();
     const ui = await this._uiContainer(network);
+    await this._listDockerContainers();
+    await halt(30); // allow containers to run 30 seconds before the initial start
 
     this.mqttPort = mqtt.getMappedPort(8882);
     this.host = process.env.CI_PIPELINE_SOURCE ? 'docker' : 'localhost';
@@ -77,6 +82,37 @@ export class Environment {
     if (this.detected > 0) {
       this.summary.tests.push(title);
     }
+  };
+
+  _listDockerContainers = async function () {
+    return new Promise((resolve, reject) => {
+      exec('docker ps -a', (error, stdout, stderr) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        if (stderr) {
+          reject(stderr);
+          return;
+        }
+        const lines = stdout.trim().split('\n');
+        const containers = lines.slice(1).map((line) => {
+          const parts = line.trim().split(/\s{2,}/);
+          if (parts[5] === 'migration') {
+            parts[6] = parts[5];
+            parts[5] = 'N/A';
+          }
+          return {
+            /* eslint-disable camelcase */
+            id_name: `${parts[0]}: ${parts[6]}`,
+            status: parts[4],
+            image: parts[1],
+            ports: parts[5]
+          };
+        });
+        resolve(console.table(containers));
+      });
+    });
   };
 
   _streamLogs = async function (container) {
@@ -143,7 +179,8 @@ export class Environment {
   };
 
   _migrationContainer = async function (network) {
-    const image = `${MQTT_IMAGE}:${process.env.MQTT_TAG}`;
+    const tag = process.env.MQTT_REF || 'develop';
+    const image = `${MQTT_IMAGE}:${tag}`;
     const connection = `postgres://${process.env.MQTT_ADMIN_USER}:${process.env.MQTT_ADMIN_PASSWORD}@postgres:5432/${process.env.MQTT_DB}?search_path=${process.env.MQTT_SCHEMA}&sslmode=disable`;
 
     return new GenericContainer(image)
@@ -179,7 +216,8 @@ export class Environment {
   };
 
   _mqttContainer = async function (network) {
-    const image = `${MQTT_IMAGE}:${process.env.MQTT_TAG}`;
+    const tag = process.env.MQTT_REF || 'develop';
+    const image = `${MQTT_IMAGE}:${tag}`;
     const connection = `postgres://${process.env.MQTT_ADMIN_USER}:${process.env.MQTT_ADMIN_PASSWORD}@postgres:5432/${process.env.MQTT_DB}?search_path=${process.env.MQTT_SCHEMA}&sslmode=disable`;
 
     return new GenericContainer(image)
@@ -213,7 +251,7 @@ export class Environment {
       ])
       .withWaitStrategy(Wait.forLogMessage('starting rest transport'))
       .withExposedPorts(8882, 8883)
-      .withStartupTimeout(startUpTimeOut)
+      .withStartupTimeout(startUpTimeOut * 2)
       .start();
   };
 
@@ -252,12 +290,8 @@ export class Environment {
           target: '/etc/nginx/ssl'
         }
       ])
-      .withWaitStrategy(
-        Wait.forSuccessfulCommand(
-          'wget https://localhost/auth --no-check-certificate --server-response -O/dev/null'
-        )
-      )
-      .withStartupTimeout(startUpTimeOut)
+      .withWaitStrategy(Wait.forLogMessage('start worker process'))
+      .withStartupTimeout(startUpTimeOut * 2)
       .start();
   };
 }

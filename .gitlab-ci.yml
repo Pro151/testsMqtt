@@ -1,4 +1,4 @@
-image: almeidh/ide:latest
+image: almeidh/ide:develop
 
 stages:
   - code-analysis
@@ -40,6 +40,7 @@ test-base:
     - npm run unzip
     - cp ./docker/.env-template ./.env
   script:
+    - free -g -h -t
     - npm run tc:integration
   artifacts:
     untracked: false
