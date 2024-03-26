@@ -90,6 +90,10 @@ describe('@testcontainers - Litmus UNS', function () {
 
   describe('Dashboard', function () {
     before(function () {
+      this.mqttUrl =
+        process.env.ISDOCKER === 'true'
+          ? `wss://host.docker.internal:${env.mqttPort}`
+          : `wss://${env.host}:${env.mqttPort}`;
       this.url = env.url;
     });
 

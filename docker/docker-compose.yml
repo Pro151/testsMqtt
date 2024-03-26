@@ -43,6 +43,8 @@ services:
     restart: 'unless-stopped'
     networks:
       - custom-tahoe
+    ports:
+      - '8081:8080'
     environment:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
