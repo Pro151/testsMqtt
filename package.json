@@ -19,7 +19,7 @@
     "tc:examples": "npx mocha ./tests/integration/examples --grep @example --require dotenv/config --timeout 300000",
     "tc:compose": "npx mocha ./tests/integration/examples --grep @compose --require dotenv/config --timeout 300000",
     "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 300000",
-    "tc:integration": "npx mocha ./tests/integration --grep @testcontainers --require dotenv/config --timeout 300000",
+    "tc:integration": "npx mocha ./tests/integration --grep @testcontainers --require dotenv/config --timeout 300000 -R mocha-multi --reporter-options spec=-,json=mocha/results.json",
     "tc:integration:docker": "npm ci && docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide npm run tc:integration"
   },
   "prettier": {
@@ -52,6 +52,7 @@
     "@bahmutov/cypress-esbuild-preprocessor": "2.2.0",
     "@kafkajs/zstd": "0.1.1",
     "@testcontainers/kafka": "10.6.0",
+    "async-mqtt": "2.6.3",
     "async-redis": "2.0.0",
     "axios": "1.6.7",
     "chai": "5.0.3",
@@ -63,12 +64,12 @@
     "kafkajs": "2.2.4",
     "loglevel": "1.8.1",
     "mocha": "10.2.0",
+    "mocha-multi": "1.1.7",
     "mqtt": "5.3.4",
+    "pg": "8.11.3",
     "pre-commit": "1.2.2",
     "prettier": "3.0.3",
     "testcontainers": "10.6.0",
-    "underscore": "1.13.6",
-    "async-mqtt": "2.6.3",
-    "pg": "8.11.3"
+    "underscore": "1.13.6"
   }
 }
