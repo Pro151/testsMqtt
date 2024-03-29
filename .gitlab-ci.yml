@@ -64,3 +64,5 @@ test-integration-upstream:
   rules:
     - if: $UPSTREAM == "true"
       when: always
+  after_script:
+    - node ./scripts/slack.js testcontainers

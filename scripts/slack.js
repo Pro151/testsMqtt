@@ -1,0 +1,142 @@
+/* eslint-disable no-console */
+
+import fs from 'fs';
+import axios from 'axios';
+import _ from 'underscore';
+
+const getMessageFields = () => {
+  const commit = process.env.UPSTREAM_COMMIT || undefined;
+  const commitShort = commit.slice(0, 8);
+  const commitsUrl =
+    'https://gitlabinternal.litmusloop.com/tahoe/tahoe-mqtt/-/commit/';
+  const commitUrl = commitsUrl + commit;
+  const jobsUrl =
+    'https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/jobs/';
+  const jobUrl = jobsUrl + `${process.env.CI_JOB_ID || undefined}`;
+  return [
+    {
+      title: 'Environment',
+      value:
+        `Branch: \`${
+          process.env.UPSTREAM_REF || 'N/A'
+        }\` | Commit: \`${commitShort}\`` +
+        '\n' +
+        `Message: _${process.env.UPSTREAM_MSG}_`
+    },
+    {
+      title: 'Reference:',
+      value: commitUrl
+    },
+    {
+      title: 'Pipeline:',
+      value: jobUrl
+    }
+  ];
+};
+
+const getMessageContent = (
+  total,
+  passes,
+  failures,
+  pending,
+  fields,
+  failedTests
+) => {
+  const executionMark = failures === 0 ? ':+1:' : ':-1:';
+  const mainPart =
+    `Test summary: ${'\xa0'.repeat(10)}` +
+    `Total: ${total} ${'\xa0'.repeat(4)}` +
+    `Passed: ${passes} ${'\xa0'.repeat(4)}` +
+    `Failed: ${failures} ${'\xa0'.repeat(4)}` +
+    `Skipped: ${pending} ${'\xa0'.repeat(4)}` +
+    '\n';
+
+  if (failedTests.length !== 0) {
+    failedTests = _.map(failedTests, (f) => {
+      return f.title;
+    });
+  }
+
+  const text =
+    failedTests.length === 0
+      ? mainPart
+      : mainPart + `Failures:` + '\n' + `\`\`\`${failedTests.join('\n')}\`\`\``;
+
+  return {
+    attachments: [
+      {
+        fallback: 'Integration tests with Testcontainers',
+        pretext: `Litmus UNS test results ${executionMark}`,
+        title: 'Gitlab test run with Testcontainers',
+        text: text,
+        fields: fields,
+        color: failures === 0 ? 'good' : 'danger'
+      }
+    ]
+  };
+};
+
+const getResults = async () => {
+  const reportPath = './mocha/results.json';
+  try {
+    const data = await fs.promises.readFile(reportPath, 'utf8');
+    return JSON.parse(data);
+  } catch (error) {
+    console.error('Error reading results file:', error);
+    throw error;
+  }
+};
+
+const cypressSend = async () => {
+  // Placeholder function, no implementation provided
+};
+
+const testContainersSend = async () => {
+  try {
+    const results = await getResults();
+    const { tests: total, passes, failures, pending } = results.stats;
+    const failedTests = results.failures;
+    const fields = getMessageFields();
+    const data = getMessageContent(
+      total,
+      passes,
+      failures,
+      pending,
+      fields,
+      failedTests
+    );
+    const url = process.env.SLACK_WEBHOOK || 'N/A';
+
+    return axios.post(url, data);
+  } catch (error) {
+    console.error('Error sending test results:', error);
+    throw error;
+  }
+};
+
+const args = process.argv.slice(2);
+
+if (args[0] === '--projectRoot') {
+  // Do nothing
+} else {
+  try {
+    if (args.length !== 1) {
+      throw new Error(
+        "Please provide exactly 1 argument: 'cypress' or 'testcontainers'"
+      );
+    }
+
+    const action = args[0].toLowerCase();
+    if (action === 'cypress') {
+      cypressSend();
+    } else if (action === 'testcontainers') {
+      testContainersSend();
+    } else {
+      throw new Error(
+        "Only 'cypress' and 'testcontainers' options are allowed."
+      );
+    }
+  } catch (error) {
+    console.error('Error:', error.message);
+  }
+}
