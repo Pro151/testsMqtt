@@ -1,8 +1,36 @@
-# tahoe-tests
+## Litmus UNS testing solution | tahoe-tests
+
+[![pipeline status](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/badges/develop/pipeline.svg)](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/commits/develop)
+
+## About
+
+The main components/dependencies of this solution are:
+
+- [x] Node.js
+- [x] Cypress
+- [x] Cucumber
+- [x] Mocha
+- [x] Testcontainers
+- [x] Docker
+
+The solution supports:
+
+- API, and UI/E2E testing with Cypress
+- Integration tests with Testcontainers and Docker using Mocha
+
+### Cypress & Cucumber:
+
+Cypress with Cucumber BDD (Behavior-Driven Development) is an approach to software development that combines the Cypress testing framework with the Cucumber tool for writing and executing automated tests using natural language specifications, facilitating collaboration between stakeholders and development teams by expressing requirements in human-readable scenarios.
+
+### Testcontainers:
+
+Testcontainers is a Node.js library that provides lightweight, throwaway instances of Docker containers to facilitate integration testing. It uses Mocha as a runner and allows developers to easily create, manage, and dispose of containerized environments for various services (e.g., databases, message brokers) during testing, enabling reliable and reproducible testing environments without the need for complex setup or teardown procedures.
 
 ## Getting started
 
-Make sure you create .env file in the project root directory. Add environment variables below with proper values.
+1. For Cypress & Cucumber:
+
+- Make sure you create `.env` file in the project root directory. Add environment variables below with the proper values.
 
 ```
 # .env
@@ -13,37 +41,93 @@ KAFKA_URL="<hostname>:<port>"
 KAFKA_USERNAME="<username>"
 KAFKA_PASSWORD="<password>"
 KAFKA_TOPIC="<topic-name>"
+NODE_TLS_REJECT_UNAUTHORIZED=0
+```
+
+- If using VSCode, install the [Cucumber extension](https://marketplace.visualstudio.com/items?itemName=alexkrechik.cucumberautocomplete) and create `settings.json` file under `.vscode` directory with the following content:
+
+```
+{
+    "cucumberautocomplete.steps": [
+        "src/steps/**/*.js",
+    ],
+    "cucumberautocomplete.strictGherkinCompletion": true
+}
+```
+
+2. For Testcontainers:
+
+- Make sure you create `.env` file in the project root directory as follows:
+
+```
+$ cp ./docker/.env-template ./.env
+```
+
+## Docker environment
+
+```
+$ cp ./docker/.env-template ./.env
+$ cd ./docker && docker compose up -d
 ```
 
 ## Usage
 
-This framework uses Cypress with Cucumber for both API and UI tests development.
+Installation and execution:
 
 ```
+# to install dependencies
 $ npm ci
 
 # to run all API and UI tests
 $ npm test
 
-# or
+# to run Cypress UI tests only
 $ npm run test:ui
 
-# or
+# to run Cypress API tests only
 $ npm run test:api
+
+# to run integration tests with Testcontainers
+$ npm run tc:integration
+
+# to run integration tests with Testcontainers using Docker container
+$ npm run tc:integration:docker
 ```
 
-## Requirements
+## Code lint and format
 
-Scenarios:
+```
+$ npm run format:write
+$ npm run lint:check
+```
 
-- [x] create an account
-- [x] setup Kafka integration
-- [x] grant permissions on topics
-- [x] send messages to mqtt
-- [x] receive message from mqtt
-- [x] check UNS structure is created
-- [x] receive messages from kafka
+## Reporting
 
-### Reporting
+1. Console reporter
 
-- [x] Console reporter
+Available for the UI and API tests using Cypress.
+
+2. Slack reporter
+
+Available in the `#notification-tahoe` slack channel.
+
+> **Note:** Used only in `test-integration-upstream` CI job.
+
+Required environment variables:
+
+```
+SLACK_WEBHOOK="https://hooks.slack.com/services/xxx/xxx/xxx"
+UPSTREAM_MSG=$CI_COMMIT_MESSAGE
+UPSTREAM_COMMIT=$CI_COMMIT_SHA
+UPSTREAM_REF=$CI_BUILD_REF_NAME
+```
+
+Trigger:
+
+```
+$ node ./scripts/slack.js testcontainers
+```
+
+## License
+
+Copyright (c) Litmus Automation Inc.
