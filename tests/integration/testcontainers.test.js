@@ -18,7 +18,7 @@ describe('@testcontainers - Litmus UNS', function () {
 
   //#region configuration
   before(async function () {
-    return env.createEnvironment();
+    return env.init();
   });
 
   after(async function () {
@@ -26,11 +26,15 @@ describe('@testcontainers - Litmus UNS', function () {
   });
 
   beforeEach(function () {
-    env.detected = 0;
+    if (env.environment.toLowerCase() !== 'static') {
+      env.detected = 0;
+    }
   });
 
   afterEach(function () {
-    env.updateSummary(this.currentTest.title);
+    if (env.environment.toLowerCase() !== 'static') {
+      env.updateSummary(this.currentTest.title);
+    }
   });
   //#endregion
 
@@ -61,6 +65,7 @@ describe('@testcontainers - Litmus UNS', function () {
 
   describe('Broker', function () {
     before(async function () {
+      let mqttUrl;
       this.clientUsername = unwrap('user{create_randint}');
       const token = await authenticate(env.url);
       const accHandler = new Account(env.url, token);
@@ -72,10 +77,7 @@ describe('@testcontainers - Litmus UNS', function () {
         password: pw
       };
 
-      const mqttUrl =
-        process.env.ISDOCKER === 'true'
-          ? `wss://host.docker.internal:${env.mqttPort}`
-          : `wss://${env.host}:${env.mqttPort}`;
+      mqttUrl = env.getMqttUrl();
       this.mqttClient = MQTT.connect(mqttUrl, options);
       this.url = env.url;
       await accHandler.wait(5);
@@ -90,10 +92,7 @@ describe('@testcontainers - Litmus UNS', function () {
 
   describe('Dashboard', function () {
     before(function () {
-      this.mqttUrl =
-        process.env.ISDOCKER === 'true'
-          ? `wss://host.docker.internal:${env.mqttPort}`
-          : `wss://${env.host}:${env.mqttPort}`;
+      this.mqttUrl = env.getMqttUrl();
       this.url = env.url;
     });
 
