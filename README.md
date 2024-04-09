@@ -94,6 +94,18 @@ $ npm run tc:integration
 $ npm run tc:integration:docker
 ```
 
+### Integration tests with Testcontainers on a static environment
+
+- Create new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
+- Set the following environment variables and click 'Run pipeline'
+
+```
+# required
+ENVIRONMENT: 'static'
+TEST_URL: 'https://<ip>'
+TEST_PASSWORD: '<admin_user_password>'
+```
+
 ## Code lint and format
 
 ```

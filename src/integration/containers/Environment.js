@@ -27,6 +27,7 @@ export class Environment {
     this.url = null;
     this.errors = ['WARNING: DATA RACE', 'panic', 'runtime error'];
     this.host = null;
+    this.environment = process.env.ENVIRONMENT || 'dynamic';
     this.mqttPort = null;
     this.writer = null;
     this.detected = null;
@@ -36,45 +37,55 @@ export class Environment {
     };
   }
 
-  createEnvironment = async function () {
-    const network = await new Network().start();
+  init = async function () {
+    if (this.environment.toLowerCase() !== 'static') {
+      const network = await new Network().start();
 
-    await this._redisContainer(network);
-    await this._postgresContainer(network);
-    await this._migrationContainer(network);
-    await this._keycloakContainer(network);
-    await this._deContainer(network);
-    await this._listDockerContainers();
-    const mqtt = await this._mqttContainer(network);
-    await this._listDockerContainers();
-    const ui = await this._uiContainer(network);
-    await this._listDockerContainers();
-    await halt(30); // allow containers to run 30 seconds before the initial start
+      await this._redisContainer(network);
+      await this._postgresContainer(network);
+      await this._migrationContainer(network);
+      await this._keycloakContainer(network);
+      await this._deContainer(network);
+      await this._listDockerContainers();
+      const mqtt = await this._mqttContainer(network);
+      await this._listDockerContainers();
+      const ui = await this._uiContainer(network);
+      await this._listDockerContainers();
+      await halt(30); // allow containers to run 30 seconds before the initial start
 
-    this.mqttPort = mqtt.getMappedPort(8882);
-    this.host = process.env.CI_PIPELINE_SOURCE ? 'docker' : 'localhost';
-    this.url =
-      process.env.ISDOCKER === 'true'
-        ? `https://host.docker.internal:${ui.getMappedPort(443)}`
-        : `https://${this.host}:${ui.getMappedPort(443)}`;
+      this.mqttPort = mqtt.getMappedPort(8882);
+      this.host = process.env.CI_PIPELINE_SOURCE ? 'docker' : 'localhost';
+      this.url =
+        process.env.ISDOCKER === 'true'
+          ? `https://host.docker.internal:${ui.getMappedPort(443)}`
+          : `https://${this.host}:${ui.getMappedPort(443)}`;
 
-    await this._streamLogs(mqtt);
+      await this._streamLogs(mqtt);
+    } else {
+      this.url = process.env.TEST_URL;
+    }
 
-    const adminToken = await keycloakGetAdminToken(this.url);
+    const adminToken = await keycloakGetAdminToken(this.url).catch((err) => {
+      throw new Error(
+        `Please check your environment URL. \n ${err.name} \n ${err.errors}`
+      );
+    });
     const userId = await keycloakGetIDEUserID(this.url, adminToken);
     return keycloakUserResetPassword(this.url, adminToken, userId);
   };
 
   tearDown = async function () {
-    this.writer.close();
-    if (this.summary.times > 0) {
-      throw new Error(
-        `Critical errors detected '${
-          this.summary.times
-        }' time(s) during execution of the following tests:\n
-            [${this.summary.tests.join(', ')}]
-            `
-      );
+    if (this.environment.toLowerCase() !== 'static') {
+      this.writer.close();
+      if (this.summary.times > 0) {
+        throw new Error(
+          `Critical errors detected '${
+            this.summary.times
+          }' time(s) during execution of the following tests:\n
+              [${this.summary.tests.join(', ')}]
+              `
+        );
+      }
     }
   };
 
@@ -83,6 +94,16 @@ export class Environment {
       this.summary.tests.push(title);
     }
   };
+
+  getMqttUrl() {
+    if (this.environment.toLowerCase() !== 'static') {
+      return process.env.ISDOCKER === 'true'
+        ? `wss://host.docker.internal:${this.mqttPort}`
+        : `wss://${this.host}:${this.mqttPort}`;
+    } else {
+      return `wss://${process.env.TEST_URL.replace('https://', '')}:8882`;
+    }
+  }
 
   _listDockerContainers = async function () {
     return new Promise((resolve, reject) => {

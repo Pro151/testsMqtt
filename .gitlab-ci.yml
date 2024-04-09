@@ -66,3 +66,17 @@ test-integration-upstream:
       when: always
   after_script:
     - node ./scripts/slack.js testcontainers
+
+test-integration-static:
+  extends: test-base
+  variables:
+    NODE_TLS_REJECT_UNAUTHORIZED: 0
+    TEST_URL: $TEST_URL
+    TEST_USERNAME: 'admin'
+    TEST_PASSWORD: $TEST_PASSWORD
+  rules:
+    - if: $ENVIRONMENT == "static"
+      when: always
+    - when: never
+  before_script:
+    - npm run unzip
