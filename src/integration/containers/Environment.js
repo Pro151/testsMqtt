@@ -105,6 +105,13 @@ export class Environment {
     }
   }
 
+  _evalMQTTImageVersion() {
+    const isTagPipeline = process.env.TYPE === 'tag';
+    return isTagPipeline
+      ? process.env.UPSTREAM_REF
+      : process.env.MQTT_REF || 'develop';
+  }
+
   _listDockerContainers = async function () {
     return new Promise((resolve, reject) => {
       exec('docker ps -a', (error, stdout, stderr) => {
@@ -200,7 +207,7 @@ export class Environment {
   };
 
   _migrationContainer = async function (network) {
-    const tag = process.env.MQTT_REF || 'develop';
+    const tag = this._evalMQTTImageVersion();
     const image = `${MQTT_IMAGE}:${tag}`;
     const connection = `postgres://${process.env.MQTT_ADMIN_USER}:${process.env.MQTT_ADMIN_PASSWORD}@postgres:5432/${process.env.MQTT_DB}?search_path=${process.env.MQTT_SCHEMA}&sslmode=disable`;
 
@@ -237,7 +244,7 @@ export class Environment {
   };
 
   _mqttContainer = async function (network) {
-    const tag = process.env.MQTT_REF || 'develop';
+    const tag = this._evalMQTTImageVersion();
     const image = `${MQTT_IMAGE}:${tag}`;
     const connection = `postgres://${process.env.MQTT_ADMIN_USER}:${process.env.MQTT_ADMIN_PASSWORD}@postgres:5432/${process.env.MQTT_DB}?search_path=${process.env.MQTT_SCHEMA}&sslmode=disable`;
 
