@@ -13,11 +13,12 @@ const getMessageFields = () => {
   const jobsUrl =
     'https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/jobs/';
   const jobUrl = jobsUrl + `${process.env.CI_JOB_ID || undefined}`;
+  const refB = process.env.TYPE === 'tag' ? 'Tag:' : 'Branch:';
   return [
     {
       title: 'Environment',
       value:
-        `Branch: \`${
+        `${refB} \`${
           process.env.UPSTREAM_REF || 'N/A'
         }\` | Commit: \`${commitShort}\`` +
         '\n' +
