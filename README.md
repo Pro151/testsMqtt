@@ -94,9 +94,20 @@ $ npm run tc:integration
 $ npm run tc:integration:docker
 ```
 
+### Integration tests with Testcontainers - single run with specific MQTT version
+
+- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
+- Set the following environment variables and click 'Run pipeline'
+
+```
+# required
+RUN: 'yes'
+MQTT_REF: '<version>'
+```
+
 ### Integration tests with Testcontainers on a static environment
 
-- Create new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
+- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
 - Set the following environment variables and click 'Run pipeline'
 
 ```

@@ -58,6 +58,8 @@ test-containers-tahoe-tests:
       when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: always
+    - if: $RUN == "yes"
+      when: always
 
 test-integration-upstream:
   extends: test-base
