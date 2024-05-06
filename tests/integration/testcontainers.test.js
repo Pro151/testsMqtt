@@ -10,6 +10,7 @@ import testAccounts from './accounts.spec.js';
 import testAccountsPermissions from './accountsPermissions.spec.js';
 import testBroker from './broker.spec.js';
 import testDashboard from './dashboard.spec.js';
+import testUNS from './uns.spec.js';
 
 const expect = chai.expect;
 
@@ -97,5 +98,13 @@ describe('@testcontainers - Litmus UNS', function () {
     });
 
     testDashboard();
+  });
+
+  describe('UNS', function () {
+    before(function () {
+      this.url = env.url;
+    });
+
+    testUNS();
   });
 });

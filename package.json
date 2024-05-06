@@ -16,10 +16,11 @@
     "test:api": "npx cypress run --spec 'tests/api/*.feature' --browser electron -q --headless",
     "test:ui": "npx cypress run --spec 'tests/ui/*.feature' --browser electron -q",
     "test:integrations": "npx cypress run --spec 'tests/**/*.feature' --env tags=@integrations --browser electron -q",
-    "tc:examples": "npx mocha ./tests/integration/examples --grep @example --require dotenv/config --timeout 300000",
-    "tc:compose": "npx mocha ./tests/integration/examples --grep @compose --require dotenv/config --timeout 300000",
-    "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 300000",
-    "tc:integration": "npx mocha ./tests/integration --grep @testcontainers --require dotenv/config --timeout 300000 -R mocha-multi --reporter-options spec=-,json=mocha/results.json",
+    "tc:examples": "npx mocha ./tests/integration/examples --grep @example --require dotenv/config --timeout 180000",
+    "tc:compose": "npx mocha ./tests/integration/examples --grep @compose --require dotenv/config --timeout 180000",
+    "tc:debug": "npx mocha ./tests/integration --grep @debug --require dotenv/config --timeout 180000",
+    "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 180000",
+    "tc:integration": "npx mocha ./tests/integration --grep @testcontainers --require dotenv/config --timeout 180000 -R mocha-multi --reporter-options spec=-,json=mocha/results.json",
     "tc:integration:docker": "npm ci && docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide npm run tc:integration"
   },
   "prettier": {

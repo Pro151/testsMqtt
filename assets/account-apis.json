@@ -29,12 +29,25 @@
             "Version": "query Version {\n  version {\n    version\n    __typename\n  }\n}",
             "DashboardData": "query DashboardData {\n  server {\n    info {\n      version\n      uptime\n      bytesSent\n      bytesRcvd\n      msgSent\n      msgRcvd\n      msgDropped\n      packetsSent\n      packetsRcvd\n      clientsConnected\n      clientsDisconnected\n      clientsMax\n      clientsTotal\n      subscriptions\n      __typename\n    }\n    __typename\n  }\n  kafka {\n    status {\n      active\n      __typename\n    }\n    __typename\n  }\n}",
             "Topics": "query Topics {\n  topics {\n    path\n    lastSeen\n    pubRate\n    byteCount\n    msgCount\n    lastVal {\n      timestamp\n      deviceName\n      tagName\n      datatype\n      value\n      __typename\n    }\n    __typename\n  }\n}"
-        }
+        }               
     },
     "integrations-kafka": {
         "mutation": {
             "KafkaUpdatePubFilters": "mutation KafkaUpdatePubFilters($input: kafkaUpdatePubFiltersInput!) {\n  kafkaUpdatePubFilters(input: $input) {\n    filters\n    __typename\n  }\n}",
             "KafkaUpdateAndReconnect": "mutation KafkaUpdateAndReconnect($input: kafkaUpdateAndReconnectInput!) {\n  kafkaUpdateAndReconnect(input: $input) {\n    cfg {\n      Name\n      Enabled\n      Brokers\n      Balancer\n      Topic\n      Username\n      Password\n      AuthMethod\n      RequireSsl\n      TrustedCaChain\n      Compression\n      RequiredAcks\n      WriteTimeoutSec\n      __typename\n    }\n    __typename\n  }\n}"
+        }
+    },
+    "uns": {
+        "query": {
+            "Namespace": "query Namespace {\n  namespace {\n    id\n    uns\n    filters\n    classes {\n      name\n      items\n      minItems\n      maxItems\n      __typename\n    }\n    hierarchyCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    hierarchyNonCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+            "NamespaceClasses": "query NamespaceClasses {\n  namespace {\n    id\n    classes {\n      name\n      items\n      minItems\n      maxItems\n      __typename\n    }\n    __typename\n  }\n}",
+            "KafkaPubFilters": "query KafkaPubFilters {\n  kafka {\n    pubFilters\n    __typename\n  }\n}"
+        },
+        "mutation": {
+            "KafkaUpdatePubFilters": "mutation KafkaUpdatePubFilters($input: kafkaUpdatePubFiltersInput!) {\n  kafkaUpdatePubFilters(input: $input) {\n    filters\n    __typename\n  }\n}",
+            "NamespaceRename": "mutation NamespaceRename($deleteInput: NamespaceDeleteInput!, $createInput: NamespaceCreateInput!) {\n  namespaceDelete(input: $deleteInput) {\n    id\n    __typename\n  }\n  namespaceCreate(input: $createInput) {\n    root {\n      id\n      uns\n      hierarchyNonCompiant {\n        name\n        path\n        class\n        __typename\n      }\n      classes {\n        name\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+            "NamespaceUpdateRules": "mutation NamespaceUpdateRules($input: NamespaceUpdateClassConfigInput!) {\n  namespaceUpdateClassConfig(input: $input) {\n    classes {\n      name\n      items\n      maxItems\n      __typename\n    }\n    __typename\n  }\n}",
+            "TopicRemove": "mutation TopicRemove($input: TopicRemoveInput!) {\n  topicRemove(input: $input) {\n    topics {\n      path\n      __typename\n    }\n    __typename\n  }\n}"
         }
     }
 }

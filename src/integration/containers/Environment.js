@@ -53,7 +53,7 @@ export class Environment {
       await this._listDockerContainers();
       await halt(30); // allow containers to run 30 seconds before the initial start
 
-      this.mqttPort = mqtt.getMappedPort(8882);
+      this.mqttPort = mqtt.getMappedPort(1882);
       this.host = process.env.CI_PIPELINE_SOURCE ? 'docker' : 'localhost';
       this.url =
         process.env.ISDOCKER === 'true'
@@ -67,7 +67,7 @@ export class Environment {
 
     const adminToken = await keycloakGetAdminToken(this.url).catch((err) => {
       throw new Error(
-        `Please check your environment URL. \n ${err.name} \n ${err.errors}`
+        `Please check your environment URL or credentials. \n ${err.name} \n ${err.errors}`
       );
     });
     const userId = await keycloakGetIDEUserID(this.url, adminToken);
@@ -98,10 +98,10 @@ export class Environment {
   getMqttUrl() {
     if (this.environment.toLowerCase() !== 'static') {
       return process.env.ISDOCKER === 'true'
-        ? `wss://host.docker.internal:${this.mqttPort}`
-        : `wss://${this.host}:${this.mqttPort}`;
+        ? `ws://host.docker.internal:${this.mqttPort}`
+        : `ws://${this.host}:${this.mqttPort}`;
     } else {
-      return `wss://${process.env.TEST_URL.replace('https://', '')}:8882`;
+      return `ws://${process.env.TEST_URL.replace('https://', '')}:1882`;
     }
   }
 
@@ -278,7 +278,7 @@ export class Environment {
         }
       ])
       .withWaitStrategy(Wait.forLogMessage('starting rest transport'))
-      .withExposedPorts(8882, 8883)
+      .withExposedPorts(1882)
       .withStartupTimeout(startUpTimeOut * 2)
       .start();
   };

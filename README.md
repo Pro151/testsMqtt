@@ -15,7 +15,7 @@ The main components/dependencies of this solution are:
 
 The solution supports:
 
-- API, and UI/E2E testing with Cypress
+- API, and UI/E2E testing with Cypress (outdated)
 - Integration tests with Testcontainers and Docker using Mocha
 
 ### Cypress & Cucumber:
@@ -115,6 +115,7 @@ MQTT_REF: '<version>'
 ENVIRONMENT: 'static'
 TEST_URL: 'https://<ip>'
 TEST_PASSWORD: '<admin_user_password>'
+CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 ```
 
 ## Code lint and format
