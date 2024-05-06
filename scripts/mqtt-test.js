@@ -3,15 +3,23 @@
 
 import * as mqtt from 'mqtt';
 
-const brokerUrl = 'mqtt:10.17.2.146';
+// const brokerUrl = 'mqtt:35.232.77.237';
+// const options = {
+//   clientId: 'node',
+//   username: 'node-subscriber',
+//   password: 'oN9u8DYeRWxwjaPs7'
+// };
+
+const brokerUrl = 'mqtt:10.17.11.156';
 const options = {
-  clientId: 'almeidh-idetest',
-  username: 'almeidh',
-  password: ''
+  clientId: 'node',
+  username: 'node-subscriber',
+  password: 'zqqv2TFnwAKE7FA9x'
 };
 
 const client = mqtt.connect(brokerUrl, options);
-const topic = 'kafka/integration';
+const topic = 'internal/mqtt-stresser/+/+';
+let counter = 0;
 
 function subscribeTo() {
   client.subscribe(topic, {}, function (err) {
@@ -45,13 +53,14 @@ function publishMsg(number) {
 
 client.on('connect', function () {
   console.log('Connected to MQTT Broker');
-  // subscribeTo();
-  publishMsg(1);
+  subscribeTo();
+  // publishMsg(1);
 });
 
-// client.on('message', (t, payload) => {
-//   console.log('Received Message:', t, payload.toString());
-// });
+client.on('message', (t, payload) => {
+  console.log('Received Message:', t, payload.toString());
+  // counter = counter + 1
+});
 
 client.on('error', function (error) {
   console.error(`Error: ${error}`);

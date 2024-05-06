@@ -17,7 +17,9 @@ export async function keycloakGetAdminToken(url) {
       client_id: 'admin-cli',
       grant_type: 'password',
       username: 'kadmin',
-      password: 'kadmin',
+      password:
+        process.env.CUSTOM_KEYCLOAK_PASSWORD ||
+        process.env.KEYCLOAK_ADMIN_PASSWORD,
       scope: 'openid'
     },
     {
