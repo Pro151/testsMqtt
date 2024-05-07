@@ -45,7 +45,7 @@ x --> No query definitions in this section.
     │       └── MqttServerConfig
     ├── uns/
     │   ├── mutation/
-    │   │   ├── KafkaUpdatePubFilters
+    │   │   ├── KafkaUpdatePubFilters +
     │   │   ├── NamespaceRename +
     │   │   ├── NamespaceUpdateRules +
     │   │   └── TopicRemove +
