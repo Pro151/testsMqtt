@@ -93,7 +93,6 @@ describe('@testcontainers - Litmus UNS', function () {
 
   describe('Dashboard', function () {
     before(function () {
-      this.mqttUrl = env.getMqttUrl();
       this.url = env.url;
     });
 
@@ -101,8 +100,56 @@ describe('@testcontainers - Litmus UNS', function () {
   });
 
   describe('UNS', function () {
-    before(function () {
+    before(async function () {
+      const clientUsername = unwrap('user{create_randint}');
+      this.topic1 = unwrap('topic{topic1_randint}');
+      this.topic2 = unwrap('topic{topic2_randint}');
+      this.topic3 = unwrap('topic{topic3_randint}');
+      const token = await authenticate(env.url);
+      const accHandler = new Account(env.url, token);
+      const acc = await accHandler.createAccount(clientUsername);
+      const pw = acc.data.data.accountCreate.password;
+      const options = {
+        clientId: clientUsername,
+        username: clientUsername,
+        password: pw
+      };
+
+      const mqttUrl = env.getMqttUrl();
+      this.mqttClient = MQTT.connect(mqttUrl, options);
       this.url = env.url;
+      await accHandler.wait(3);
+      const accounts = await accHandler.getAllAccounts();
+      const accid = accHandler.getAccountID(accounts, clientUsername);
+      const add1 = await accHandler.accountAddRules(
+        accid,
+        this.topic1,
+        'publishSubscribe'
+      );
+      expect(add1.status).to.equal(200);
+      await accHandler.wait(2);
+      const add2 = await accHandler.accountAddRules(
+        accid,
+        this.topic2,
+        'publishSubscribe'
+      );
+      expect(add2.status).to.equal(200);
+      await accHandler.wait(2);
+      const add3 = await accHandler.accountAddRules(
+        accid,
+        this.topic3,
+        'publishSubscribe'
+      );
+      expect(add3.status).to.equal(200);
+      await accHandler.wait(2);
+      await this.mqttClient.publish(this.topic1, 'hello topic1');
+      await this.mqttClient.publish(this.topic2, 'hello topic2');
+      await this.mqttClient.publish(this.topic3, 'hello topic3');
+      return accHandler.wait(3);
+    });
+
+    after(async function () {
+      await this.mqttClient.end();
     });
 
     testUNS();

@@ -3,18 +3,11 @@
 
 import * as mqtt from 'mqtt';
 
-// const brokerUrl = 'mqtt:35.232.77.237';
-// const options = {
-//   clientId: 'node',
-//   username: 'node-subscriber',
-//   password: 'oN9u8DYeRWxwjaPs7'
-// };
-
-const brokerUrl = 'mqtt:10.17.11.156';
+const brokerUrl = 'mqtt:<ip>';
 const options = {
   clientId: 'node',
   username: 'node-subscriber',
-  password: 'zqqv2TFnwAKE7FA9x'
+  password: ''
 };
 
 const client = mqtt.connect(brokerUrl, options);

@@ -1,4 +1,4 @@
-// import _ from 'underscore';
+import _ from 'underscore';
 import { halt } from '../../pages/construct/helper.js';
 import { runQuery } from '../common.js';
 import { Component, Method } from '../Support.js';
@@ -9,6 +9,91 @@ export class UNS {
     this.token = token;
     this.wait = halt;
   }
+
+  filterTopics(topics) {
+    return _.map(topics, (t) => {
+      return {
+        topic: t.path,
+        msgCount: t.msgCount
+      };
+    });
+  }
+
+  //#region mutation
+  async namespaceUpdateRules(id, enterprise = [], site = [], area = []) {
+    return runQuery(
+      this.url,
+      this.token,
+      Component.UNS,
+      Method.MUTATION,
+      'NamespaceUpdateRules',
+      {
+        input: {
+          id: id,
+          cfg: [
+            {
+              items: enterprise
+            },
+            {
+              items: site
+            },
+            {
+              items: area
+            }
+          ]
+        }
+      }
+    );
+  }
+
+  async namespaceRename(id, structure) {
+    return runQuery(
+      this.url,
+      this.token,
+      Component.UNS,
+      Method.MUTATION,
+      'NamespaceRename',
+      {
+        deleteInput: {
+          id: id
+        },
+        createInput: {
+          uns: structure
+        }
+      }
+    );
+  }
+
+  async removeTopic(name) {
+    return runQuery(
+      this.url,
+      this.token,
+      Component.UNS,
+      Method.MUTATION,
+      'TopicRemove',
+      {
+        input: {
+          filter: name
+        }
+      }
+    );
+  }
+
+  async kafkaUpdatePubFilters(filter) {
+    return runQuery(
+      this.url,
+      this.token,
+      Component.UNS,
+      Method.MUTATION,
+      'KafkaUpdatePubFilters',
+      {
+        input: {
+          filters: filter
+        }
+      }
+    );
+  }
+  //#endregion
 
   //#region query
   async getNamespace() {
@@ -21,7 +106,6 @@ export class UNS {
     );
   }
 
-  // not implemented
   async getNamespaceClasses() {
     return runQuery(
       this.url,
@@ -39,6 +123,16 @@ export class UNS {
       Component.UNS,
       Method.QUERY,
       'KafkaPubFilters'
+    );
+  }
+
+  async getTopics() {
+    return runQuery(
+      this.url,
+      this.token,
+      Component.UNS,
+      Method.QUERY,
+      'Topics'
     );
   }
   //#endregion
