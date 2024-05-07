@@ -27,8 +27,7 @@
     "dashboard": {
         "query": {
             "Version": "query Version {\n  version {\n    version\n    __typename\n  }\n}",
-            "DashboardData": "query DashboardData {\n  server {\n    info {\n      version\n      uptime\n      bytesSent\n      bytesRcvd\n      msgSent\n      msgRcvd\n      msgDropped\n      packetsSent\n      packetsRcvd\n      clientsConnected\n      clientsDisconnected\n      clientsMax\n      clientsTotal\n      subscriptions\n      __typename\n    }\n    __typename\n  }\n  kafka {\n    status {\n      active\n      __typename\n    }\n    __typename\n  }\n}",
-            "Topics": "query Topics {\n  topics {\n    path\n    lastSeen\n    pubRate\n    byteCount\n    msgCount\n    lastVal {\n      timestamp\n      deviceName\n      tagName\n      datatype\n      value\n      __typename\n    }\n    __typename\n  }\n}"
+            "DashboardData": "query DashboardData {\n  server {\n    info {\n      version\n      uptime\n      bytesSent\n      bytesRcvd\n      msgSent\n      msgRcvd\n      msgDropped\n      packetsSent\n      packetsRcvd\n      clientsConnected\n      clientsDisconnected\n      clientsMax\n      clientsTotal\n      subscriptions\n      __typename\n    }\n    __typename\n  }\n  kafka {\n    status {\n      active\n      __typename\n    }\n    __typename\n  }\n}"
         }               
     },
     "integrations-kafka": {
@@ -41,7 +40,8 @@
         "query": {
             "Namespace": "query Namespace {\n  namespace {\n    id\n    uns\n    filters\n    classes {\n      name\n      items\n      minItems\n      maxItems\n      __typename\n    }\n    hierarchyCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    hierarchyNonCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
             "NamespaceClasses": "query NamespaceClasses {\n  namespace {\n    id\n    classes {\n      name\n      items\n      minItems\n      maxItems\n      __typename\n    }\n    __typename\n  }\n}",
-            "KafkaPubFilters": "query KafkaPubFilters {\n  kafka {\n    pubFilters\n    __typename\n  }\n}"
+            "KafkaPubFilters": "query KafkaPubFilters {\n  kafka {\n    pubFilters\n    __typename\n  }\n}",
+            "Topics": "query Topics {\n  topics {\n    path\n    lastSeen\n    pubRate\n    byteCount\n    msgCount\n    lastVal {\n      timestamp\n      deviceName\n      tagName\n      datatype\n      value\n      __typename\n    }\n    __typename\n  }\n}"
         },
         "mutation": {
             "KafkaUpdatePubFilters": "mutation KafkaUpdatePubFilters($input: kafkaUpdatePubFiltersInput!) {\n  kafkaUpdatePubFilters(input: $input) {\n    filters\n    __typename\n  }\n}",

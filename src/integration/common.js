@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const APIs = require('../../assets/account-apis.json');
+const APIs = require('../../assets/APIs.json');
 
 let headers = {
   'Content-Type': 'application/json',
