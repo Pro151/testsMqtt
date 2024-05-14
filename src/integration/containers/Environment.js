@@ -51,7 +51,7 @@ export class Environment {
       await this._listDockerContainers();
       const ui = await this._uiContainer(network);
       await this._listDockerContainers();
-      await halt(30); // allow containers to run 30 seconds before the initial start
+      await halt(20); // allow containers to run 20 seconds before the initial start
 
       this.mqttPort = mqtt.getMappedPort(1882);
       this.host = process.env.CI_PIPELINE_SOURCE ? 'docker' : 'localhost';
