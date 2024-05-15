@@ -36,6 +36,11 @@
             "KafkaUpdateAndReconnect": "mutation KafkaUpdateAndReconnect($input: kafkaUpdateAndReconnectInput!) {\n  kafkaUpdateAndReconnect(input: $input) {\n    cfg {\n      Name\n      Enabled\n      Brokers\n      Balancer\n      Topic\n      Username\n      Password\n      AuthMethod\n      RequireSsl\n      TrustedCaChain\n      Compression\n      RequiredAcks\n      WriteTimeoutSec\n      __typename\n    }\n    __typename\n  }\n}"
         }
     },
+    "tools-mqtt-client": {
+        "query": {
+            "MqttServerConfig": "query MqttServerConfig {\n  server {\n    config {\n      ssl {\n        socketWSS {\n          port\n          enabled\n          __typename\n        }\n        ca\n        cert\n        __typename\n      }\n      socketWS {\n        port\n        enabled\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}"
+        }               
+    },
     "uns": {
         "query": {
             "Namespace": "query Namespace {\n  namespace {\n    id\n    uns\n    filters\n    classes {\n      name\n      items\n      minItems\n      maxItems\n      __typename\n    }\n    hierarchyCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    hierarchyNonCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",

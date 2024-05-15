@@ -8,6 +8,7 @@ export const Component = {
   BROKER: 'broker',
   DASHBOARD: 'dashboard',
   INTEGRATIONS: 'integrations-kafka',
+  TOOLS: 'tools-mqtt-client',
   UNS: 'uns'
 };
 
