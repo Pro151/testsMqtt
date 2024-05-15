@@ -63,3 +63,17 @@ export class Broker {
   }
   //#endregion
 }
+
+export class ToolsMQTTClient extends Broker {
+  //#region query
+  async getMqttServerConfig() {
+    return runQuery(
+      this.url,
+      this.token,
+      Component.TOOLS,
+      Method.QUERY,
+      'MqttServerConfig'
+    );
+  }
+  //#endregion
+}
