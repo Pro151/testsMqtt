@@ -10,9 +10,11 @@ const getMessageFields = () => {
   const commitsUrl =
     'https://gitlabinternal.litmusloop.com/tahoe/tahoe-mqtt/-/commit/';
   const commitUrl = commitsUrl + commit;
-  const jobsUrl =
-    'https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/jobs/';
-  const jobUrl = jobsUrl + `${process.env.CI_JOB_ID || undefined}`;
+  const gitlabUrl =
+    'https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/';
+  const jobUrl = gitlabUrl + 'jobs/' + `${process.env.CI_JOB_ID || undefined}`;
+  const pipelineUrl =
+    gitlabUrl + 'pipelines/' + `${process.env.CI_PIPELINE_ID || undefined}`;
   const refB = process.env.TYPE === 'tag' ? 'Tag:' : 'Branch:';
   return [
     {
@@ -29,7 +31,11 @@ const getMessageFields = () => {
       value: commitUrl
     },
     {
-      title: 'Pipeline:',
+      title: 'Pipeline test report:',
+      value: `${pipelineUrl}/test_report`
+    },
+    {
+      title: 'Job:',
       value: jobUrl
     }
   ];
