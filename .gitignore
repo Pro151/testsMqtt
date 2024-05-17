@@ -15,3 +15,4 @@ results.json
 de-data
 postgresql-data
 redis-data
+grafana-data

@@ -101,7 +101,8 @@ export class Environment {
         ? `ws://host.docker.internal:${this.mqttPort}`
         : `ws://${this.host}:${this.mqttPort}`;
     } else {
-      return `ws://${process.env.TEST_URL.replace('https://', '')}:1882`;
+      const parts = process.env.TEST_URL.split(':');
+      return `ws://${parts[1].replace('//', '')}:1882`;
     }
   }
 
