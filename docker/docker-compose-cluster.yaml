@@ -1,0 +1,306 @@
+version: '3.8'
+
+services:
+  tahoe-ui:
+    container_name: tahoe_webui
+    image: '$WEBUI_IMAGE:$WEBUI_TAG'
+    restart: 'unless-stopped'
+    environment:
+      KEYCLOAK_SERVER: 'http://keycloak:8080'
+      MQTT_API_SERVER: 'http://tahoe-mqtt_0:8080'
+      MQTT_WS_SERVER: 'http://tahoe-mqtt_0:1882'
+      RUN_IN_DOCKER_COMPOSE: 'true'
+    networks:
+      - custom-tahoe
+    ports:
+      - '80:80'
+      - '443:443'
+    depends_on:
+      keycloak:
+        condition: service_started
+    volumes:
+      - './nginx-ssl:/etc/nginx/ssl'
+
+  keycloak:
+    container_name: tahoe_keycloak
+    image: '$KEYCLOAK_IMAGE:$KEYCLOAK_TAG'
+    restart: 'unless-stopped'
+    networks:
+      - custom-tahoe
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB_SCHEMA: ${KEYCLOAK_SCHEMA}
+      KC_DB_USERNAME: ${KEYCLOAK_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_PASSWORD}
+      KC_DB_URL_PORT: 5432
+      KC_DB_URL_HOST: 'postgres'
+      KC_DB_URL_DATABASE: ${KEYCLOAK_DB}
+    command: 'start --optimized --import-realm'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    networks:
+      - custom-tahoe
+    volumes:
+      - ./prometheus_conf/:/etc/prometheus/
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    ports:
+      - '9090:9090'
+
+  grafana:
+    image: grafana/grafana:10.1.9
+    environment:
+      GF_SECURITY_ADMIN_USER: app
+      GF_SECURITY_ADMIN_PASSWORD: app
+      GF_USERS_ALLOW_SIGN_UP: false
+    networks:
+      - custom-tahoe
+    volumes:
+      - ./grafana-data:/var/lib/grafana
+      - ./grafana_conf/:/etc/grafana/provisioning/datasources
+    depends_on:
+      - prometheus
+    ports:
+      - '3000:3000'
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3000/api/health']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+
+  tahoe-mqtt_0:
+    container_name: tahoe_mqtt_0
+    image: '$MQTT_IMAGE:$MQTT_TAG'
+    restart: 'unless-stopped'
+    ports:
+      - '8084:8084'
+      - '18830:1883'
+    environment:
+      DB_URL: 'postgres://${MQTT_ADMIN_USER}:${MQTT_ADMIN_PASSWORD}@postgres:5432/${MQTT_DB}?search_path=${MQTT_SCHEMA}&sslmode=disable'
+      SSL_CERT_KEY: '/ssl/broker.key'
+      SSL_CERT: '/ssl/broker.pem'
+      SSL_CA_CHAIN: '/ssl/broker-ca-chain.pem'
+      SSL_ENABLED: 'true'
+      MQTT_API_CONFIG_ENABLE: 'false'
+      REDIS_ENABLED: true
+      REDIS_ADDR: 'redis:6379'
+      KEYCLOAK_URL: 'http://keycloak:8080/auth'
+      KEYCLOAK_REALM: 'standalone'
+      CLUSTER_NODE_NAME: 'mqtt-0'
+      CLUSTER_MEMBERS: 'tahoe_mqtt_0:7946,tahoe_mqtt_1:7946,tahoe_mqtt_2:7946'
+      CLUSTER_WAIT_ALL_MEMBERS: 'true'
+      IDE_DEBUG: 'true'
+      CLUSTER_GRPC_ENABLE: 'false'
+      IDE_SYS_HOST: '0.0.0.0'
+    networks:
+      - custom-tahoe
+    depends_on:
+      tahoe-mqtt-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    command: 'cluster run'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.tcp.routers.mqtt.rule=HostSNI(`*`)'
+      - 'traefik.tcp.routers.mqtt.entrypoints=mqtt'
+      - 'traefik.tcp.services.mqtt.loadbalancer.server.port=1883'
+    volumes:
+      - './nginx-ssl:/ssl:ro'
+
+  tahoe-mqtt_1:
+    container_name: tahoe_mqtt_1
+    image: '$MQTT_IMAGE:$MQTT_TAG'
+    restart: 'unless-stopped'
+    ports:
+      - '9084:8084'
+      - '28830:1883'
+    environment:
+      DB_URL: 'postgres://${MQTT_ADMIN_USER}:${MQTT_ADMIN_PASSWORD}@postgres:5432/${MQTT_DB}?search_path=${MQTT_SCHEMA}&sslmode=disable'
+      SSL_CERT_KEY: '/ssl/broker.key'
+      SSL_CERT: '/ssl/broker.pem'
+      SSL_CA_CHAIN: '/ssl/broker-ca-chain.pem'
+      SSL_ENABLED: 'true'
+      MQTT_API_CONFIG_ENABLE: 'false'
+      REDIS_ENABLED: true
+      REDIS_ADDR: 'redis:6379'
+      KEYCLOAK_URL: 'http://keycloak:8080/auth'
+      KEYCLOAK_REALM: 'standalone'
+      CLUSTER_NODE_NAME: 'mqtt-1'
+      CLUSTER_GRPC_ENABLE: 'false'
+      CLUSTER_MEMBERS: 'tahoe_mqtt_0:7946,tahoe_mqtt_1:7946,tahoe_mqtt_2:7946'
+      CLUSTER_WAIT_ALL_MEMBERS: 'true'
+      IDE_DEBUG: 'true'
+      MQTT_TCP_PORT: '1883'
+      MQTT_SSL_PORT: '8883'
+      MQTT_WS_PORT: '1882'
+      MQTT_WSS_PORT: '8882'
+      IDE_SYS_HOST: '0.0.0.0'
+    networks:
+      - custom-tahoe
+    depends_on:
+      tahoe-mqtt-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    command: 'cluster run'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.tcp.routers.mqtt.rule=HostSNI(`*`)'
+      - 'traefik.tcp.routers.mqtt.entrypoints=mqtt'
+      - 'traefik.tcp.services.mqtt.loadbalancer.server.port=1883'
+    volumes:
+      - './nginx-ssl:/ssl:ro'
+
+  tahoe-mqtt_2:
+    container_name: tahoe_mqtt_2
+    image: '$MQTT_IMAGE:$MQTT_TAG'
+    restart: 'unless-stopped'
+    ports:
+      - '10084:8084'
+    environment:
+      DB_URL: 'postgres://${MQTT_ADMIN_USER}:${MQTT_ADMIN_PASSWORD}@postgres:5432/${MQTT_DB}?search_path=${MQTT_SCHEMA}&sslmode=disable'
+      SSL_CERT_KEY: '/ssl/broker.key'
+      SSL_CERT: '/ssl/broker.pem'
+      SSL_CA_CHAIN: '/ssl/broker-ca-chain.pem'
+      SSL_ENABLED: 'true'
+      MQTT_API_CONFIG_ENABLE: 'false'
+      REDIS_ENABLED: true
+      REDIS_ADDR: 'redis:6379'
+      KEYCLOAK_URL: 'http://keycloak:8080/auth'
+      KEYCLOAK_REALM: 'standalone'
+      CLUSTER_NODE_NAME: 'mqtt-2'
+      CLUSTER_GRPC_ENABLE: 'false'
+      CLUSTER_MEMBERS: 'tahoe_mqtt_0:7946,tahoe_mqtt_1:7946,tahoe_mqtt_2:7946'
+      CLUSTER_WAIT_ALL_MEMBERS: 'true'
+      IDE_DEBUG: 'true'
+      MQTT_TCP_PORT: '1883'
+      MQTT_SSL_PORT: '8883'
+      MQTT_WS_PORT: '1882'
+      MQTT_WSS_PORT: '8882'
+      IDE_SYS_HOST: '0.0.0.0'
+    networks:
+      - custom-tahoe
+    depends_on:
+      tahoe-mqtt-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    command: 'cluster run'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.tcp.routers.mqtt.rule=HostSNI(`*`)'
+      - 'traefik.tcp.routers.mqtt.entrypoints=mqtt'
+      - 'traefik.tcp.services.mqtt.loadbalancer.server.port=1883'
+    volumes:
+      - './nginx-ssl:/ssl:ro'
+
+  traefik:
+    container_name: traefik
+    image: traefik:v2.11.0
+    command:
+      - '--providers.docker=true'
+      - '--entrypoints.mqtt.address=:1883'
+    ports:
+      - '1883:1883'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./traefik.yml:/etc/traefik/traefik.yml
+    networks:
+      - custom-tahoe
+
+  tahoe-mqtt-migrate:
+    container_name: tahoe_mqtt_migrate
+    image: '$MQTT_IMAGE:$MQTT_TAG'
+    restart: 'on-failure'
+    command: 'admin migrate up'
+    environment:
+      DB_URL: 'postgres://${MQTT_ADMIN_USER}:${MQTT_ADMIN_PASSWORD}@postgres:5432/${MQTT_DB}?search_path=${MQTT_SCHEMA}&sslmode=disable'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - custom-tahoe
+
+  postgres:
+    container_name: postgres
+    image: postgres:16.1
+    restart: 'unless-stopped'
+    environment:
+      POSTGRES_USER: '${POSTGRES_USER}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
+      KEYCLOAK_DB: ${KEYCLOAK_DB}
+      MQTT_DB: ${MQTT_DB}
+      MQTT_ADMIN_USER: ${MQTT_ADMIN_USER}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+      MQTT_APP_USER: ${MQTT_APP_USER}
+      MQTT_APP_PASSWORD: ${MQTT_APP_PASSWORD}
+      MQTT_SCHEMA: ${MQTT_SCHEMA}
+      KEYCLOAK_USER: ${KEYCLOAK_USER}
+      KEYCLOAK_PASSWORD: ${KEYCLOAK_PASSWORD}
+      KEYCLOAK_SCHEMA: ${KEYCLOAK_SCHEMA}
+    volumes:
+      - './postgresql-data:/var/lib/postgresql/data'
+      - './postgresql-init-db.sh:/docker-entrypoint-initdb.d/postgresql-init-db.sh'
+    networks:
+      - custom-tahoe
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    container_name: redis
+    image: redis:7.2.3-bookworm
+    restart: 'unless-stopped'
+    environment:
+      MAXMEMORY: '1gb'
+      MAXMEMORY_POLICY: 'volatile-lru'
+      REDIS_TCP_BACKLOG: '10000'
+      REDIS_TCP_NODELAY: 'yes'
+      REDIS_TCP_QUICKACK: 'yes'
+    command: redis-server /usr/local/etc/redis/redis.conf
+    ports:
+      - '6379:6379'
+    networks:
+      - custom-tahoe
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf
+      - './redis-data:/data'
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - custom-tahoe
+    ports:
+      - '2181:2181'
+
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://localhost:9092'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - custom-tahoe
+    ports:
+      - '9092:9092'
+
+networks:
+  custom-tahoe:
