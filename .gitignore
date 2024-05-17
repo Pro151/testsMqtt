@@ -10,6 +10,7 @@ debug.feature
 mocha-dr.log
 *.graphql
 results.json
+results.xml
 
 # === Docker Specific Rules ===
 de-data

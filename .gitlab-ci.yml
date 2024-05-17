@@ -48,6 +48,10 @@ test-base:
     expire_in: '7 days'
     paths:
       - mocha/mocha-dr.log
+      - mocha/results.json
+      - mocha/results.xml
+    reports:
+      junit: mocha/results.xml
   rules:
     - when: never
 
