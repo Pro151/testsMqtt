@@ -140,8 +140,8 @@ services:
       retries: 5
 
   redis:
-    container_name: redis
     image: redis:7.2.3-bookworm
+    container_name: redis
     restart: 'unless-stopped'
     networks:
       - custom-tahoe
@@ -149,33 +149,27 @@ services:
       - './redis-data:/data'
 
   zookeeper:
-    container_name: 'zookeeper'
-    image: confluentinc/cp-zookeeper:7.2.10
+    image: confluentinc/cp-zookeeper:latest
+    container_name: zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - custom-tahoe
     ports:
       - '2181:2181'
-    networks:
-      - custom-tahoe
 
   kafka:
-    container_name: 'kafka'
-    image: confluentinc/cp-kafka:7.2.2
+    image: confluentinc/cp-kafka:latest
+    container_name: kafka
     depends_on:
-      zookeeper:
-        condition: service_started
-    restart: 'unless-stopped'
-    networks:
-      - custom-tahoe
-    ports:
-      - '9092:9092'
-      - '9093:9093'
+      - zookeeper
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       ZOOKEEPER_SASL_ENABLED: 'false'
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,SASL_PLAINTEXT://localhost:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,SASL_PLAINTEXT://kafka:9093
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT
       KAFKA_SECURITY_INTER_BROKER_PROTOCOL: SASL_PLAINTEXT
       KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
@@ -183,6 +177,11 @@ services:
       KAFKA_OPTS: '-Djava.security.auth.login.config=/etc/kafka/configs/kafka_server_jaas.conf'
     volumes:
       - ./kafka_server_jaas.conf:/etc/kafka/configs/kafka_server_jaas.conf
+    networks:
+      - custom-tahoe
+    ports:
+      - '9092:9092'
+      - '9093:9093'
 
 networks:
   custom-tahoe:
