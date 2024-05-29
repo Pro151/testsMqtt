@@ -35,7 +35,7 @@ x --> No query definitions in this section.
     ├── integrations/
     │   ├── mutation/
     │   │   ├── KafkaUpdateAndReconnect
-    │   │   └── KafkaUpdatePubFilters
+    │   │   └── KafkaUpdatePubFilters x (deprecated)
     │   └── query/
     │       └── Kafka
     ├── mqtt-client/
@@ -45,7 +45,7 @@ x --> No query definitions in this section.
     │       └── MqttServerConfig
     ├── uns/
     │   ├── mutation/
-    │   │   ├── KafkaUpdatePubFilters +
+    │   │   ├── KafkaUpdatePubFilters x (deprecated)
     │   │   ├── NamespaceRename +
     │   │   ├── NamespaceUpdateRules +
     │   │   └── TopicRemove +
@@ -53,7 +53,7 @@ x --> No query definitions in this section.
     │       ├── Namespace +
     │       ├── NamespaceClasses +
     │       ├── Topics +
-    │       └── KafkaPubFilters +
+    │       └── KafkaPubFilters x (deprecated)
     └── upgrade/
         ├── mutation/
         │   ├── UploadUpdFile

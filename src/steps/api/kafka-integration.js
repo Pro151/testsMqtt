@@ -19,6 +19,7 @@ let connectorDetails = {
   WriteTimeoutSec: 10
 };
 
+// Deprecated - remove in the future
 Given(
   /^I add 'Kafka' bridge on '(.*)' topic publishing to '(.*)' remote topic$/,
   (localTopic, remoteTopic) => {

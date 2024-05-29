@@ -35,7 +35,7 @@ export default function () {
     );
   });
 
-  it('Should get kafka pub filters', async function () {
+  xit('Deprecated | Should get kafka pub filters', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
     const res = await handler.getKafkaPubFilters();
@@ -158,7 +158,7 @@ export default function () {
     expect(res.data.data.topicRemove.__typename).to.equal('TopicRemovePayload');
   });
 
-  it('Should associate Kafka bridge to a topic', async function () {
+  xit('Deprecated | Should associate Kafka bridge to a topic', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
     let res = await handler.getTopics();
