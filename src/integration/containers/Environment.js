@@ -46,6 +46,8 @@ export class Environment {
       await this._migrationContainer(network);
       await this._keycloakContainer(network);
       await this._deContainer(network);
+      await this._zookeeperContainer(network);
+      await this._kafkaContainer(network);
       await this._listDockerContainers();
       const mqtt = await this._mqttContainer(network);
       await this._listDockerContainers();
@@ -320,6 +322,67 @@ export class Environment {
         }
       ])
       .withWaitStrategy(Wait.forLogMessage('start worker process'))
+      .withStartupTimeout(startUpTimeOut * 2)
+      .start();
+  };
+
+  _zookeeperContainer = async function (network) {
+    const image = 'confluentinc/cp-zookeeper:7.6.1';
+
+    return new GenericContainer(image)
+      .withName('zookeeper')
+      .withNetwork(network)
+      .withNetworkAliases('zookeeper')
+      .withEnvironment({ ZOOKEEPER_CLIENT_PORT: 2181 })
+      .withEnvironment({ ZOOKEEPER_TICK_TIME: 2000 })
+      .withWaitStrategy(Wait.forLogMessage('ZooKeeper audit is disabled'))
+      .withStartupTimeout(startUpTimeOut)
+      .start();
+  };
+
+  _kafkaContainer = async function (network) {
+    const image = 'confluentinc/cp-kafka:7.6.1';
+
+    return new GenericContainer(image)
+      .withName('kafka')
+      .withNetwork(network)
+      .withNetworkAliases('kafka')
+      .withCopyContentToContainer([
+        {
+          content: `
+          KafkaServer {
+            org.apache.kafka.common.security.plain.PlainLoginModule required
+            username="kafka"
+            password="secret"
+            user_kafka="secret";
+          };
+          `,
+          target: '/etc/kafka/configs/kafka_server_jaas.conf'
+        }
+      ])
+      .withEnvironment({ KAFKA_BROKER_ID: 1 })
+      .withEnvironment({ KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181' })
+      .withEnvironment({ KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1 })
+      .withEnvironment({ ZOOKEEPER_SASL_ENABLED: 'false' })
+      .withEnvironment({
+        KAFKA_ADVERTISED_LISTENERS:
+          'PLAINTEXT://kafka:9092,SASL_PLAINTEXT://kafka:9093'
+      })
+      .withEnvironment({
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP:
+          'PLAINTEXT:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT'
+      })
+      .withEnvironment({
+        KAFKA_SECURITY_INTER_BROKER_PROTOCOL: 'SASL_PLAINTEXT'
+      })
+      .withEnvironment({ KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: 'PLAIN' })
+      .withEnvironment({ KAFKA_SASL_ENABLED_MECHANISMS: 'PLAIN' })
+      .withEnvironment({
+        KAFKA_OPTS:
+          '-Djava.security.auth.login.config=/etc/kafka/configs/kafka_server_jaas.conf'
+      })
+      .withWaitStrategy(Wait.forLogMessage('[KafkaServer id=1] started'))
+      .withExposedPorts(9092, 9093)
       .withStartupTimeout(startUpTimeOut * 2)
       .start();
   };

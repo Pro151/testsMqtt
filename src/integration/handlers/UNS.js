@@ -78,22 +78,6 @@ export class UNS {
       }
     );
   }
-
-  // Deprecated - remove in the future
-  async kafkaUpdatePubFilters(filter) {
-    return runQuery(
-      this.url,
-      this.token,
-      Component.UNS,
-      Method.MUTATION,
-      'KafkaUpdatePubFilters',
-      {
-        input: {
-          filters: filter
-        }
-      }
-    );
-  }
   //#endregion
 
   //#region query
@@ -114,17 +98,6 @@ export class UNS {
       Component.UNS,
       Method.QUERY,
       'NamespaceClasses'
-    );
-  }
-
-  // Deprecated - remove in the future
-  async getKafkaPubFilters() {
-    return runQuery(
-      this.url,
-      this.token,
-      Component.UNS,
-      Method.QUERY,
-      'KafkaPubFilters'
     );
   }
 

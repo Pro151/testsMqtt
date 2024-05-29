@@ -35,16 +35,6 @@ export default function () {
     );
   });
 
-  xit('Deprecated | Should get kafka pub filters', async function () {
-    const token = await authenticate(this.url);
-    const handler = new UNS(this.url, token);
-    const res = await handler.getKafkaPubFilters();
-    expect(res.status).to.equal(200);
-    expect(res.data.data).to.have.property('kafka');
-    expect(res.data.data.kafka).to.have.property('pubFilters');
-    expect(res.data.data.kafka.pubFilters).to.have.lengthOf(0);
-  });
-
   it('Should get namespace classes', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
@@ -156,31 +146,5 @@ export default function () {
     expect(res.status).to.equal(200);
     expect(res.data.data.topicRemove.topics[0].path).to.equal(this.topic2);
     expect(res.data.data.topicRemove.__typename).to.equal('TopicRemovePayload');
-  });
-
-  xit('Deprecated | Should associate Kafka bridge to a topic', async function () {
-    const token = await authenticate(this.url);
-    const handler = new UNS(this.url, token);
-    let res = await handler.getTopics();
-    expect(handler.filterTopics(res.data.data.topics)).to.deep.include({
-      topic: this.topic3,
-      msgCount: 1
-    });
-
-    res = await handler.kafkaUpdatePubFilters([
-      this.topic1,
-      `${this.topic3}/#`
-    ]);
-    expect(res.status).to.equal(200);
-    expect(res.data.data).to.have.property('kafkaUpdatePubFilters');
-    expect(res.data.data.kafkaUpdatePubFilters).to.have.property('filters');
-    expect(res.data.data.kafkaUpdatePubFilters.filters).to.have.lengthOf(2);
-    expect(res.data.data.kafkaUpdatePubFilters.filters).to.include.members([
-      this.topic1,
-      `${this.topic3}/#`
-    ]);
-
-    // reset filters to default
-    return handler.kafkaUpdatePubFilters([]);
   });
 }

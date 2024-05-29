@@ -10,6 +10,7 @@ import testAccounts from './accounts.spec.js';
 import testAccountsPermissions from './accountsPermissions.spec.js';
 import testBroker from './broker.spec.js';
 import testDashboard from './dashboard.spec.js';
+import testIntegrationsKafka from './kafka.spec.js';
 import testTools from './tools.spec.js';
 import testUNS from './uns.spec.js';
 
@@ -98,6 +99,14 @@ describe('@testcontainers - Litmus UNS', function () {
     });
 
     testDashboard();
+  });
+
+  describe('Integrations - Kafka', function () {
+    before(function () {
+      this.url = env.url;
+    });
+
+    testIntegrationsKafka();
   });
 
   describe('Tools - MQTT client', function () {
