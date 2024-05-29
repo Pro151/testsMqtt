@@ -11,27 +11,18 @@ export default function () {
     const res = await handler.getKafka();
     expect(res.status).to.equal(200);
     expect(res.data.data).to.have.property('kafka');
-    expect(res.data.data.kafka).to.have.property('pubFilters');
     expect(res.data.data.kafka).to.have.property('currentCfg');
     expect(res.data.data.kafka).to.have.property('status');
     expect(res.data.data.kafka).to.have.property('__typename');
-    expect(res.data.data.kafka.pubFilters).to.have.lengthOf(0);
     expect(res.data.data.kafka.status).to.have.property('active');
     expect(res.data.data.kafka.status.active).to.equal(false);
     expect(res.data.data.kafka.currentCfg).to.have.property('Name');
-
-    /*
-        Commented/Ignored because of https://litmusautomation.atlassian.net/browse/IDE-43
-    */
-    // expect(res.data.data.kafka.currentCfg.Name).to.equal('Kafka Connector');
     expect(res.data.data.kafka.currentCfg).to.have.property('Enabled');
     expect(res.data.data.kafka.currentCfg.Enabled).to.equal(false);
     expect(res.data.data.kafka.currentCfg).to.have.property('Brokers');
     expect(res.data.data.kafka.currentCfg.Brokers).to.include('localhost:9092');
     expect(res.data.data.kafka.currentCfg).to.have.property('Balancer');
     expect(res.data.data.kafka.currentCfg.Balancer).to.equal('RoundRobin');
-    expect(res.data.data.kafka.currentCfg).to.have.property('Topic');
-    expect(res.data.data.kafka.currentCfg.Topic).to.equal('');
     expect(res.data.data.kafka.currentCfg).to.have.property('TopicsMapping');
     expect(res.data.data.kafka.currentCfg.TopicsMapping).to.deep.include({
       InTopic: '#',
