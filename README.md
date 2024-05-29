@@ -102,7 +102,9 @@ $ npm run tc:integration:docker
 ```
 # required
 RUN: 'yes'
+# optional
 MQTT_REF: '<version>'
+WEBUI_TAG: '<version>'
 ```
 
 ### Integration tests with Testcontainers on a static environment
