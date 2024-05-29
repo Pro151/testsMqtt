@@ -79,6 +79,7 @@ export class UNS {
     );
   }
 
+  // Deprecated - remove in the future
   async kafkaUpdatePubFilters(filter) {
     return runQuery(
       this.url,
@@ -116,6 +117,7 @@ export class UNS {
     );
   }
 
+  // Deprecated - remove in the future
   async getKafkaPubFilters() {
     return runQuery(
       this.url,
