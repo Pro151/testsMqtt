@@ -75,7 +75,7 @@ export default function () {
     return handler.KafkaUpdateAndReconnect(false, ['localhost:9092'], 'Plain');
   });
 
-  it('Should connect and check the status of Kafka connector', async function () {
+  it('Should connect and check the status of Kafka connector - No auth', async function () {
     const token = await authenticate(this.url);
     const handler = new Integrations(this.url, token);
     let connected = false;
@@ -91,6 +91,42 @@ export default function () {
           true,
           [`kafka:9092`],
           'None'
+        );
+        expect(connect.status).to.equal(200);
+        await handler.wait(5); // allow system to connect to Kafka
+
+        const active = await handler.getKafka();
+        expect(active.status).to.equal(200);
+        if (active.data.data.kafka.status.active === true) {
+          connected = true;
+          return;
+        }
+      }
+    }
+
+    expect(connected).to.equal(true);
+    // reset to default state of Kafka Connector
+    return handler.KafkaUpdateAndReconnect(false, ['localhost:9092'], 'Plain');
+  });
+
+  it('Should connect and check the status of Kafka connector - Plain auth', async function () {
+    const token = await authenticate(this.url);
+    const handler = new Integrations(this.url, token);
+    let connected = false;
+
+    /*
+        In the first attempt, system fails to connect
+        Retry added because of https://litmusautomation.atlassian.net/browse/IDE-139
+    */
+    /* eslint-disable no-unused-vars */
+    for (const check of [1, 2, 3]) {
+      if (connected === false) {
+        const connect = await handler.KafkaUpdateAndReconnect(
+          true,
+          [`kafka:9093`],
+          'None',
+          'kafka',
+          'secret'
         );
         expect(connect.status).to.equal(200);
         await handler.wait(5); // allow system to connect to Kafka
