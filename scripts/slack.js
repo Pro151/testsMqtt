@@ -94,10 +94,6 @@ const getResults = async () => {
   }
 };
 
-const cypressSend = async () => {
-  // Placeholder function, no implementation provided
-};
-
 const testContainersSend = async () => {
   try {
     const results = await getResults();
@@ -121,6 +117,65 @@ const testContainersSend = async () => {
   }
 };
 
+const cypressSend = async () => {
+  // Placeholder function, no implementation provided
+};
+
+const readLogFile = async () => {
+  const logPath = './mocha/stress.log';
+  try {
+    return fs.promises.readFile(logPath, 'utf8');
+  } catch (error) {
+    console.error('Error reading log file:', error);
+    throw error;
+  }
+};
+
+const stresserSend = async () => {
+  const gitlabUrl =
+    'https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/';
+  const jobUrl = gitlabUrl + 'jobs/' + `${process.env.CI_JOB_ID || undefined}`;
+
+  const info =
+    `Host:${'\xa0'.repeat(13)} \`${process.env.HOST}\`` +
+    '\n' +
+    `Test user:${'\xa0'.repeat(6)} \`${process.env.USERNAME}\`` +
+    '\n' +
+    `# of msgs:${'\xa0'.repeat(5)} \`${process.env.MSGS}\`` +
+    '\n' +
+    `# of clients:${'\xa0'.repeat(3)} \`${process.env.CLIENTS}\`` +
+    '\n' +
+    `QoS:${'\xa0'.repeat(14)} \`${process.env.QOS}\`` +
+    '\n';
+  const logContent = await readLogFile();
+
+  try {
+    const data = {
+      attachments: [
+        {
+          fallback: 'MQTT stress test with mqtt-stresser',
+          pretext: 'Litmus UNS performance test results',
+          title: 'Gitlab test run with mqtt-stresser',
+          text: info + `\`\`\`${logContent}\`\`\``,
+          fields: [
+            {
+              title: 'Job:',
+              value: jobUrl
+            }
+          ],
+          color: 'warning'
+        }
+      ]
+    };
+    const url = process.env.SLACK_WEBHOOK || 'N/A';
+
+    return axios.post(url, data);
+  } catch (error) {
+    console.error('Error sending test results:', error);
+    throw error;
+  }
+};
+
 const args = process.argv.slice(2);
 
 if (args[0] === '--projectRoot') {
@@ -129,7 +184,7 @@ if (args[0] === '--projectRoot') {
   try {
     if (args.length !== 1) {
       throw new Error(
-        "Please provide exactly 1 argument: 'cypress' or 'testcontainers'"
+        "Please provide exactly 1 argument: 'cypress', 'testcontainers', or 'mqtt-stresser'"
       );
     }
 
@@ -138,6 +193,8 @@ if (args[0] === '--projectRoot') {
       cypressSend();
     } else if (action === 'testcontainers') {
       testContainersSend();
+    } else if (action === 'mqtt-stresser') {
+      stresserSend();
     } else {
       throw new Error(
         "Only 'cypress' and 'testcontainers' options are allowed."

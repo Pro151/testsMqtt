@@ -86,3 +86,27 @@ test-integration-static:
     - when: never
   before_script:
     - npm run unzip
+
+test-stresser-static:
+  extends: test-base
+  image: docker:latest
+  rules:
+    - if: $STRESS == "yes"
+      when: always
+    - when: never
+  before_script:
+    - apk update && apk add --update bash nodejs npm
+    - rm -f package.json package-lock.json
+    - npm init es6 -y
+    - npm install --save-dev axios underscore
+  script:
+    - bash ./scripts/stress.sh --host $HOST --username $USERNAME --password $PASSWORD --clients $CLIENTS --msgs $MSGS --qos $QOS >> ./mocha/stress.log
+  after_script:
+    - sleep 5
+    - node ./scripts/slack.js mqtt-stresser
+  artifacts:
+    untracked: false
+    when: always
+    expire_in: '7 days'
+    paths:
+      - mocha/stress.log

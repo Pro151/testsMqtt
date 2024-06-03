@@ -120,6 +120,23 @@ TEST_PASSWORD: '<admin_user_password>'
 CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 ```
 
+### Stress test with mqtt-stresser on a static environment
+
+- Prerequisite: Create a new user, save the password. Assign publish and subscribe permission to all (#) topics in Litmus UNS
+- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
+- Set the following environment variables and click 'Run pipeline'
+
+```
+# required
+STRESS: 'yes'
+HOST: '<ip>'
+USERNAME: '<username>'
+PASSWORD: <password>
+CLIENTS: <num_of_clients>
+MSGS: <num_of_messages>
+QOS: <0, 1 or 2>
+```
+
 ## Code lint and format
 
 ```
@@ -152,6 +169,8 @@ Trigger:
 
 ```
 $ node ./scripts/slack.js testcontainers
+or
+$ node ./scripts/slack.js mqtt-stresser
 ```
 
 ## License
