@@ -11,6 +11,7 @@ mocha-dr.log
 *.graphql
 results.json
 results.xml
+stress.log
 
 # === Docker Specific Rules ===
 de-data
