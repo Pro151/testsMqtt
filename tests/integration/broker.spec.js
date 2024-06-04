@@ -31,10 +31,21 @@ export default function () {
     const handler = new Broker(this.url, token);
     const res = await handler.getServerInfo();
     expect(res.status).to.equal(200);
-    expect(res.data.data.server.info).to.have.property('version');
-    expect(res.data.data.server.info).to.have.property('uptime');
-    expect(res.data.data.server.info).to.have.property('clientsConnected');
-    expect(res.data.data.server.info).to.have.property('clientsConnected');
+    expect(res.data.data.server).to.have.property('sumInfo');
+    expect(res.data.data.server.sumInfo).to.have.property('bytesSent');
+    expect(res.data.data.server.sumInfo).to.have.property('bytesRcvd');
+    expect(res.data.data.server.sumInfo).to.have.property('msgSent');
+    expect(res.data.data.server.sumInfo).to.have.property('msgRcvd');
+    expect(res.data.data.server.sumInfo).to.have.property('msgDropped');
+    expect(res.data.data.server.sumInfo).to.have.property('packetsSent');
+    expect(res.data.data.server.sumInfo).to.have.property('packetsRcvd');
+    expect(res.data.data.server.sumInfo).to.have.property('clientsConnected');
+    expect(res.data.data.server.sumInfo).to.have.property(
+      'clientsDisconnected'
+    );
+    expect(res.data.data.server.sumInfo).to.have.property('clientsMax');
+    expect(res.data.data.server.sumInfo).to.have.property('clientsTotal');
+    expect(res.data.data.server.sumInfo).to.have.property('subscriptions');
   });
 
   it('Should get server config', async function () {
