@@ -15,6 +15,7 @@ import testTools from './tools.spec.js';
 import testUNS from './uns.spec.js';
 
 const expect = chai.expect;
+const envType = process.env.ENVIRONMENT || 'dynamic';
 
 describe('@testcontainers - Litmus UNS', function () {
   const env = new Environment();
@@ -106,7 +107,7 @@ describe('@testcontainers - Litmus UNS', function () {
       this.url = env.url;
     });
 
-    testIntegrationsKafka();
+    testIntegrationsKafka(envType.toLowerCase());
   });
 
   describe('Tools - MQTT client', function () {

@@ -135,6 +135,12 @@ PASSWORD: <password>
 CLIENTS: <num_of_clients>
 MSGS: <num_of_messages>
 QOS: <0, 1 or 2>
+
+# optional
+RAMPUP_DELAY: '1s'
+RAMPUP_SIZE: '10'
+REQUEST_TIMEOUT: '20s'
+GLOBAL_TIMEOUT: '300s'
 ```
 
 ## Code lint and format
