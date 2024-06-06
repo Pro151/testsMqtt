@@ -33,11 +33,11 @@ done
 # printf "Clients: $clients_num\n"
 # printf "Messages: $messages_num\n"
 # printf "QoS: $qos\n\n"
-printf "Defaults:\n"
-printf "rampup-size: 10\n"
-printf "rampup-delay: 1s\n"
-printf "request-timeout: 20s\n"
-printf "global-timeout: 300s\n\n"
+printf "Additional config:\n"
+printf "rampup-size: $RAMPUP_SIZE\n"
+printf "rampup-delay: $RAMPUP_DELAY\n"
+printf "request-timeout: $REQUEST_TIMEOUT\n"
+printf "global-timeout: $GLOBAL_TIMEOUT\n\n"
 
 if [[ -z "$host" || -z "$username" || -z "$password" || -z "$clients_num" || -z "$messages_num" || -z "$qos" ]]; then
     printf "Error: Missing required arguments."
@@ -52,8 +52,8 @@ docker run --rm $image \
     -num-messages "$messages_num" \
     -publisher-qos "$qos" \
     -subscriber-qos "$qos" \
-    -rampup-delay 1s \
-    -rampup-size 10 \
-    -global-timeout 300s \
-    -timeout 20s \
+    -rampup-delay $RAMPUP_DELAY \
+    -rampup-size $RAMPUP_SIZE \
+    -timeout $REQUEST_TIMEOUT \
+    -global-timeout $GLOBAL_TIMEOUT \
     -no-progress

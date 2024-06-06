@@ -90,6 +90,11 @@ test-integration-static:
 test-stresser-static:
   extends: test-base
   image: docker:latest
+  variables:
+    RAMPUP_DELAY: '1s'
+    RAMPUP_SIZE: '10'
+    REQUEST_TIMEOUT: '20s'
+    GLOBAL_TIMEOUT: '300s'
   rules:
     - if: $STRESS == "yes"
       when: always
