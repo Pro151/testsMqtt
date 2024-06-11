@@ -86,6 +86,8 @@ test-integration-static:
     - when: never
   before_script:
     - npm run unzip
+  after_script:
+    - node ./scripts/slack.js testcontainers-static
 
 test-stresser-static:
   extends: test-base
