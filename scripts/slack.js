@@ -5,7 +5,7 @@ import axios from 'axios';
 import _ from 'underscore';
 
 const getMessageFields = () => {
-  const commit = process.env.UPSTREAM_COMMIT || undefined;
+  const commit = process.env.UPSTREAM_COMMIT || [];
   const commitShort = commit.slice(0, 8);
   const commitsUrl =
     'https://gitlabinternal.litmusloop.com/tahoe/tahoe-mqtt/-/commit/';
@@ -94,12 +94,23 @@ const getResults = async () => {
   }
 };
 
-const testContainersSend = async () => {
+const testContainersSend = async (staticEnv = false) => {
   try {
     const results = await getResults();
     const { tests: total, passes, failures, pending } = results.stats;
     const failedTests = results.failures;
-    const fields = getMessageFields();
+    let fields;
+
+    if (staticEnv) {
+      fields = getMessageFields();
+      fields.shift();
+      fields[0] = {
+        title: 'Environment URL:',
+        value: process.env.TEST_URL || undefined
+      };
+    } else {
+      fields = getMessageFields();
+    }
     const data = getMessageContent(
       total,
       passes,
@@ -193,6 +204,8 @@ if (args[0] === '--projectRoot') {
       cypressSend();
     } else if (action === 'testcontainers') {
       testContainersSend();
+    } else if (action === 'testcontainers-static') {
+      testContainersSend(true);
     } else if (action === 'mqtt-stresser') {
       stresserSend();
     } else {
