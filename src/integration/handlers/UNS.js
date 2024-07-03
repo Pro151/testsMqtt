@@ -19,6 +19,15 @@ export class UNS {
     });
   }
 
+  filterTopicsStructure(topics) {
+    return _.map(topics, (t) => {
+      return {
+        topic: t.path,
+        UNS: t.UNS
+      };
+    });
+  }
+
   //#region mutation
   async namespaceUpdateRules(id, enterprise = [], site = [], area = []) {
     return runQuery(

@@ -4,6 +4,7 @@ import { unwrap } from '../../src/pages/construct/helper.js';
 import { authenticate } from '../../src/integration/handlers/keycloak.js';
 
 import { Account } from '../../src/integration/handlers/Account.js';
+import { UNS } from '../../src/integration/handlers/UNS.js';
 import { Environment } from '../../src/integration/containers/Environment.js';
 
 import testAccounts from './accounts.spec.js';
@@ -13,6 +14,7 @@ import testDashboard from './dashboard.spec.js';
 import testIntegrationsKafka from './kafka.spec.js';
 import testTools from './tools.spec.js';
 import testUNS from './uns.spec.js';
+import testRulesStructureTopics from './uns.rules.spec.js';
 
 const expect = chai.expect;
 const envType = process.env.ENVIRONMENT || 'dynamic';
@@ -119,58 +121,92 @@ describe('@testcontainers - Litmus UNS', function () {
   });
 
   describe('UNS', function () {
-    before(async function () {
-      const clientUsername = unwrap('user{create_randint}');
-      this.topic1 = unwrap('topic{topic1_randint}');
-      this.topic2 = unwrap('topic{topic2_randint}');
-      this.topic3 = unwrap('topic{topic3_randint}');
-      const token = await authenticate(env.url);
-      const accHandler = new Account(env.url, token);
-      const acc = await accHandler.createAccount(clientUsername);
-      const pw = acc.data.data.accountCreate.password;
-      const options = {
-        clientId: clientUsername,
-        username: clientUsername,
-        password: pw
-      };
+    context('Explore', function () {
+      before(async function () {
+        const clientUsername = unwrap('user{create_randint}');
+        this.topic1 = unwrap('topic{topic1_randint}');
+        this.topic2 = unwrap('topic{topic2_randint}');
+        const token = await authenticate(env.url);
+        const accHandler = new Account(env.url, token);
+        const acc = await accHandler.createAccount(clientUsername);
+        const pw = acc.data.data.accountCreate.password;
+        const options = {
+          clientId: clientUsername,
+          username: clientUsername,
+          password: pw
+        };
 
-      const mqttUrl = env.getMqttUrl();
-      this.mqttClient = MQTT.connect(mqttUrl, options);
-      this.url = env.url;
-      await accHandler.wait(3);
-      const accounts = await accHandler.getAllAccounts();
-      const accid = accHandler.getAccountID(accounts, clientUsername);
-      const add1 = await accHandler.accountAddRules(
-        accid,
-        this.topic1,
-        'publishSubscribe'
-      );
-      expect(add1.status).to.equal(200);
-      await accHandler.wait(2);
-      const add2 = await accHandler.accountAddRules(
-        accid,
-        this.topic2,
-        'publishSubscribe'
-      );
-      expect(add2.status).to.equal(200);
-      await accHandler.wait(2);
-      const add3 = await accHandler.accountAddRules(
-        accid,
-        this.topic3,
-        'publishSubscribe'
-      );
-      expect(add3.status).to.equal(200);
-      await accHandler.wait(2);
-      await this.mqttClient.publish(this.topic1, 'hello topic1');
-      await this.mqttClient.publish(this.topic2, 'hello topic2');
-      await this.mqttClient.publish(this.topic3, 'hello topic3');
-      return accHandler.wait(3);
+        const mqttUrl = env.getMqttUrl();
+        this.mqttClient = MQTT.connect(mqttUrl, options);
+        this.url = env.url;
+        await accHandler.wait(3);
+        const accounts = await accHandler.getAllAccounts();
+        const accid = accHandler.getAccountID(accounts, clientUsername);
+        const add1 = await accHandler.accountAddRules(
+          accid,
+          '#',
+          'publishSubscribe'
+        );
+        expect(add1.status).to.equal(200);
+
+        await accHandler.wait(3);
+        await this.mqttClient.publish(this.topic1, 'hello topic1');
+        await this.mqttClient.publish(this.topic2, 'hello topic2');
+        return accHandler.wait(4);
+      });
+
+      after(async function () {
+        await this.mqttClient.end();
+      });
+
+      testUNS();
     });
 
-    after(async function () {
-      await this.mqttClient.end();
-    });
+    context('Configure - Rules, structure and topics', function () {
+      const defaultNS = 'enterprise/site/area/productionunit';
 
-    testUNS();
+      before(async function () {
+        const clientUsername = unwrap('user{create_randint}');
+        this.topic1 = unwrap('topic{topic1_randint}');
+        const token = await authenticate(env.url);
+        const accHandler = new Account(env.url, token);
+        const acc = await accHandler.createAccount(clientUsername);
+        const options = {
+          clientId: clientUsername,
+          username: clientUsername,
+          password: acc.data.data.accountCreate.password
+        };
+
+        const mqttUrl = env.getMqttUrl();
+        this.mqttClient = MQTT.connect(mqttUrl, options);
+        this.url = env.url;
+
+        await accHandler.wait(3);
+        const accounts = await accHandler.getAllAccounts();
+        const accid = accHandler.getAccountID(accounts, clientUsername);
+        const perm1 = await accHandler.accountAddRules(
+          accid,
+          '#',
+          'publishSubscribe'
+        );
+        expect(perm1.status).to.equal(200);
+        return accHandler.wait(3);
+      });
+
+      beforeEach(async function () {
+        const token = await authenticate(this.url);
+        const uns = new UNS(this.url, token);
+        const ns = await uns.getNamespace();
+        return uns
+          .namespaceRename(ns.data.data.namespace.id, defaultNS)
+          .then(uns.wait(1));
+      });
+
+      after(async function () {
+        await this.mqttClient.end();
+      });
+
+      testRulesStructureTopics();
+    });
   });
 });
