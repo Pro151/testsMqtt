@@ -47,12 +47,12 @@
         "query": {
             "Namespace": "query Namespace {\n  namespace {\n    id\n    uns\n    filters\n    classes {\n      name\n      items\n      minItems\n      maxItems\n      __typename\n    }\n    hierarchyCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    hierarchyNonCompiant {\n      name\n      path\n      class\n      topics {\n        path\n        byteCount\n        msgCount\n        pubRate\n        lastSeen\n        UNS\n        lastVal {\n          timestamp\n          deviceName\n          tagName\n          datatype\n          value\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
             "NamespaceClasses": "query NamespaceClasses {\n  namespace {\n    id\n    classes {\n      name\n      items\n      minItems\n      maxItems\n      __typename\n    }\n    __typename\n  }\n}",
-            "Topics": "query Topics {\n  topics {\n    path\n    lastSeen\n    pubRate\n    byteCount\n    msgCount\n    lastVal {\n      timestamp\n      deviceName\n      tagName\n      datatype\n      value\n      __typename\n    }\n    __typename\n  }\n}"
+            "Topics": "query Topics { topics { path lastSeen pubRate byteCount msgCount UNS lastVal { timestamp deviceName tagName datatype value __typename } __typename }}"
         },
         "mutation": {
             "NamespaceRename": "mutation NamespaceRename($deleteInput: NamespaceDeleteInput!, $createInput: NamespaceCreateInput!) { namespaceDelete(input: $deleteInput) { id } namespaceCreate(input: $createInput) { root { id uns hierarchyNonCompiant { name path class } classes { name } } }}",
             "NamespaceUpdateRules": "mutation NamespaceUpdateRules($input: NamespaceUpdateClassConfigInput!) {\n  namespaceUpdateClassConfig(input: $input) {\n    classes {\n      name\n      items\n      maxItems\n      __typename\n    }\n    __typename\n  }\n}",
-            "TopicRemove": "mutation TopicRemove($input: TopicRemoveInput!) {\n  topicRemove(input: $input) {\n    topics {\n      path\n      __typename\n    }\n    __typename\n  }\n}"
+            "TopicRemove": "mutation TopicRemove($input: TopicRemoveInput!) { topicRemove(input: $input) { topics { path __typename } __typename }}"
         }
     }
 }

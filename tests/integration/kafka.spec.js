@@ -165,7 +165,7 @@ export default function (type) {
             process.env.KAFKA_TOPIC
           );
           expect(connect.status).to.equal(200);
-          await handler.wait(10); // allow system to connect to Kafka
+          await handler.wait(5); // allow system to connect to Kafka
 
           const active = await handler.getKafka();
           expect(active.status).to.equal(200);
