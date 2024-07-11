@@ -1,12 +1,14 @@
 import * as chai from 'chai';
 const expect = chai.expect;
 
+import log from '../../src/lib/log.js';
+
 import { unwrap } from '../../src/pages/construct/helper.js';
 import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { Account } from '../../src/integration/handlers/Account.js';
 
 export default function () {
-  it('Should create an account', async function () {
+  it('Should create an account #C3584049', async function () {
     const username = unwrap('user{create_randint}');
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
@@ -14,14 +16,14 @@ export default function () {
     expect(res.status).to.equal(200);
   });
 
-  it('Should get all accounts', async function () {
+  it('Should get all accounts #C3584050', async function () {
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
     const res = await handler.getAllAccounts();
     expect(res.status).to.equal(200);
   });
 
-  it('Should get account details', async function () {
+  it('Should get account details #C3584051', async function () {
     const username = unwrap('user{create_randint}');
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
@@ -34,13 +36,14 @@ export default function () {
     expect(details.data.data.account[0].username).to.equal(username);
   });
 
-  it('Should change account password', async function () {
+  it('Should change account password #C3584052', async function () {
     const username = unwrap('user{create_randint}');
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
     let account = await handler.createAccount(username);
     expect(account.status).to.equal(200);
     const pw = account.data.data.accountCreate.password;
+    log.debug('Old password: ', pw);
     expect(pw).to.not.equal(undefined);
 
     const accounts = await handler.getAllAccounts();
@@ -48,11 +51,12 @@ export default function () {
 
     account = await handler.updateAccountByID(id);
     const pw2 = account.data.data.accountUpdate.password;
+    log.debug('New password: ', pw2);
     expect(pw2).to.not.equal(undefined);
     expect(pw).to.not.equal(pw2);
   });
 
-  it('Should delete an account', async function () {
+  it('Should delete an account #C3584054', async function () {
     const username = unwrap('user{create_randint}');
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
@@ -67,7 +71,7 @@ export default function () {
     expect(handler.getAccountNames(accounts)).not.to.contain(username);
   });
 
-  it('Should disable an account', async function () {
+  it('Should disable an account #C3584053', async function () {
     const username = unwrap('user{create_randint}');
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
@@ -82,7 +86,7 @@ export default function () {
     expect(details.data.data.account[0].enabled).to.equal(false);
   });
 
-  it('Should enable an account', async function () {
+  it('Should enable an account #C3584055', async function () {
     const username = unwrap('user{create_randint}');
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
@@ -101,7 +105,7 @@ export default function () {
     expect(details.data.data.account[0].enabled).to.equal(true);
   });
 
-  it('Should create a LE token', async function () {
+  it('Should create a LE token #C3584056', async function () {
     const token = await authenticate(this.url);
     const handler = new Account(this.url, token);
     let res = await handler.createToken(this.url);

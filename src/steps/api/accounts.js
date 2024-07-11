@@ -7,7 +7,7 @@ import {
   getValue,
   setValue
 } from '../../pages/construct/helper';
-import * as APIs from '../../../assets/account-apis.json';
+import * as APIs from '../../../assets/APIs.json';
 
 const MQTT_GQL_ROUTE = '/mqtt/gql';
 export const GQL_ENDPOINT = Cypress.env('TEST_URL') + MQTT_GQL_ROUTE;

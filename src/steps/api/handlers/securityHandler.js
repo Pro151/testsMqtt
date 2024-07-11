@@ -1,6 +1,6 @@
 /* eslint-disable no-unused-vars */
 import axios from 'axios';
-import * as APIs from '../../../../assets/account-apis.json';
+import * as APIs from '../../../../assets/APIs.json';
 import { GQL_ENDPOINT } from '../accounts';
 import _ from 'underscore';
 

@@ -2,7 +2,7 @@
 import { Given, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { authenticate } from './handlers/keycloakHandler';
 import { setValue, unwrap } from '../../pages/construct/helper';
-import * as APIs from '../../../assets/account-apis.json';
+import * as APIs from '../../../assets/APIs.json';
 
 let connectorDetails = {
   Enabled: false,

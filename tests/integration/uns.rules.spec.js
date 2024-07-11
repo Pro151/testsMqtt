@@ -10,7 +10,7 @@ const topic = {
 };
 
 export default function () {
-  it('Should add rules to UNS structure | Namespace', async function () {
+  it('Should add rules to the UNS structure #C3744649', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
     let res = await handler.getNamespace();
@@ -46,7 +46,7 @@ export default function () {
     expect(res.data.data.namespace.classes[3].items).to.have.lengthOf(0);
   });
 
-  it('Should rename UNS structure | Namespace', async function () {
+  it('Should rename UNS structure #C3744650', async function () {
     const newUNS = 'company/location/unit/productionunit';
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
@@ -67,7 +67,7 @@ export default function () {
     expect(res.data.data.namespaceCreate.root).to.have.property('classes');
   });
 
-  it('Should check the default structure topics without rules', async function () {
+  it('Should check the default structure topics without rules #C3744651', async function () {
     const topicNames = {
       0: topic.default,
       1: 'enterprise',
@@ -106,7 +106,7 @@ export default function () {
     });
   });
 
-  it('Should check changed structure topics without rules', async function () {
+  it('Should check changed structure topics without rules #C3744652', async function () {
     const changeUNS = 'change/change/change/change';
     const topicNames = {
       0: 'enterprise/site/area/change',
@@ -150,7 +150,7 @@ export default function () {
     });
   });
 
-  it('Should apply FIRST level rule to default structure and check topics', async function () {
+  it('Should apply FIRST level rule to the default structure and check the topics #C3744653', async function () {
     const topicNames = {
       0: 'company/site/area/productionunit',
       1: 'company',
@@ -203,7 +203,7 @@ export default function () {
     });
   });
 
-  it('Should apply SECOND level rules to default structure and check topics', async function () {
+  it('Should apply SECOND level rules to the default structure and check the topics #C3744654', async function () {
     const topicNames = {
       0: 'one',
       1: 'one/one',
@@ -287,7 +287,7 @@ export default function () {
     });
   });
 
-  it('Should apply THIRD level rules to default structure and check topics', async function () {
+  it('Should apply THIRD level rules to the default structure and check the topics #C3744655', async function () {
     const topicNames = {
       0: 'apple',
       1: 'one/two/banana',
@@ -361,7 +361,7 @@ export default function () {
     });
   });
 
-  it('Should apply ALL levels rules to changed/expanded structure and check topics', async function () {
+  it('Should apply ALL levels rules to the changed/expanded structure and check the topics #C3744656', async function () {
     const newUNS = 'new/structure/levels/created/for/testing';
     const topicNames = {
       0: 'test',

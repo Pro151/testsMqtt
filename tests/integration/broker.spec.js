@@ -5,14 +5,14 @@ import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { Broker } from '../../src/integration/handlers/Broker.js';
 
 export default function () {
-  it('Should get all clients', async function () {
+  it('Should get all clients #C3744645', async function () {
     const token = await authenticate(this.url);
     const handler = new Broker(this.url, token);
     const res = await handler.getClients();
     expect(res.status).to.equal(200);
   });
 
-  it('Should get client details', async function () {
+  it('Should get client details #C3744646', async function () {
     const token = await authenticate(this.url);
     const handler = new Broker(this.url, token);
     const res = await handler.getClients();
@@ -26,7 +26,7 @@ export default function () {
     expect(client).to.have.property('account');
   });
 
-  it('Should get server info', async function () {
+  it('Should get server info #C3744647', async function () {
     const token = await authenticate(this.url);
     const handler = new Broker(this.url, token);
     const res = await handler.getServerInfo();
@@ -48,7 +48,7 @@ export default function () {
     expect(res.data.data.server.sumInfo).to.have.property('subscriptions');
   });
 
-  it('Should get server config', async function () {
+  it('Should get server config #C3744648', async function () {
     const token = await authenticate(this.url);
     const handler = new Broker(this.url, token);
     const res = await handler.getServerConfig();

@@ -5,7 +5,7 @@ import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { ToolsMQTTClient } from '../../src/integration/handlers/Broker.js';
 
 export default function () {
-  it('Should get MQTT server config', async function () {
+  it('Should get MQTT server config #C3744508', async function () {
     const token = await authenticate(this.url);
     const handler = new ToolsMQTTClient(this.url, token);
     const res = await handler.getMqttServerConfig();
