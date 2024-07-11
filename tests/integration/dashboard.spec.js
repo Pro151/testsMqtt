@@ -5,7 +5,7 @@ import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { Dashboard } from '../../src/integration/handlers/Dashboard.js';
 
 export default function () {
-  it('Should get version info', async function () {
+  it('Should get version info #C3744507', async function () {
     const token = await authenticate(this.url);
     const handler = new Dashboard(this.url, token);
     const res = await handler.getVersion();
@@ -13,7 +13,7 @@ export default function () {
     expect(res.data.data.version).to.have.property('version');
   });
 
-  it('Should get dashboard data', async function () {
+  it('Should get dashboard data #C3584047', async function () {
     const token = await authenticate(this.url);
     const handler = new Dashboard(this.url, token);
     const res = await handler.getDashboardData();

@@ -5,7 +5,7 @@ import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { UNS } from '../../src/integration/handlers/UNS.js';
 
 export default function () {
-  it('Should get namespaces', async function () {
+  it('Should get namespace #C3744511', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
     const res = await handler.getNamespace();
@@ -35,7 +35,7 @@ export default function () {
     );
   });
 
-  it('Should get namespace classes', async function () {
+  it('Should get namespace classes #C3744512', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
     const res = await handler.getNamespaceClasses();
@@ -59,7 +59,7 @@ export default function () {
     expect(res.data.data.namespace.classes[3].maxItems).to.equal(0);
   });
 
-  it('Should get topic info', async function () {
+  it('Should get topic info #C3744513', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
     const res = await handler.getTopics();
@@ -69,7 +69,7 @@ export default function () {
     });
   });
 
-  it('Should remove topic', async function () {
+  it('Should remove topic #C3584074', async function () {
     const token = await authenticate(this.url);
     const handler = new UNS(this.url, token);
     let res = await handler.getTopics();

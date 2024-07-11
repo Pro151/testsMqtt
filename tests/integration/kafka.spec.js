@@ -5,7 +5,7 @@ import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { Integrations } from '../../src/integration/handlers/Integrations.js';
 
 export default function (type) {
-  it('Should get Kafka connector details', async function () {
+  it('Should get Kafka connector details #C3744509', async function () {
     const token = await authenticate(this.url);
     const handler = new Integrations(this.url, token);
     const res = await handler.getKafka();
@@ -49,7 +49,7 @@ export default function (type) {
     expect(res.data.data.kafka.currentCfg.__typename).to.equal('KafkaCfg');
   });
 
-  it('Should update Kafka connector', async function () {
+  it('Should update Kafka connector #C3679622', async function () {
     const token = await authenticate(this.url);
     const handler = new Integrations(this.url, token);
     const res = await handler.KafkaUpdateAndReconnect(
@@ -70,13 +70,10 @@ export default function (type) {
       'None'
     );
     expect(res.data.data.kafkaUpdateAndReconnect.cfg.RequireSsl).to.equal(true);
-
-    // reset to default state of Kafka Connector
-    return handler.KafkaUpdateAndReconnect(false, ['localhost:9092'], 'Plain');
   });
 
   if (type !== 'static') {
-    it('Should connect and check the status of Kafka connector - No auth', async function () {
+    it('Should connect and check the status of Kafka connector - No auth #C3679620', async function () {
       const token = await authenticate(this.url);
       const handler = new Integrations(this.url, token);
       let connected = false;
@@ -102,15 +99,9 @@ export default function (type) {
       }
 
       expect(connected).to.equal(true);
-      // reset to default state of Kafka Connector
-      return handler.KafkaUpdateAndReconnect(
-        false,
-        ['localhost:9092'],
-        'Plain'
-      );
     });
 
-    it('Should connect and check the status of Kafka connector - Plain auth', async function () {
+    it('Should connect and check the status of Kafka connector - Plain auth #C3679619', async function () {
       const token = await authenticate(this.url);
       const handler = new Integrations(this.url, token);
       let connected = false;
@@ -138,15 +129,9 @@ export default function (type) {
       }
 
       expect(connected).to.equal(true);
-      // reset to default state of Kafka Connector
-      return handler.KafkaUpdateAndReconnect(
-        false,
-        ['localhost:9092'],
-        'Plain'
-      );
     });
   } else {
-    it('Should connect and check the status of remote Kafka connector - Plain auth', async function () {
+    it('Should connect and check the status of remote Kafka connector - Plain auth #C3679618', async function () {
       const token = await authenticate(this.url);
       const handler = new Integrations(this.url, token);
       let connected = false;
@@ -177,16 +162,10 @@ export default function (type) {
       }
 
       expect(connected).to.equal(true);
-      // reset to default state of Kafka Connector
-      return handler.KafkaUpdateAndReconnect(
-        false,
-        ['localhost:9092'],
-        'Plain'
-      );
     });
   }
 
-  it('Should fail to connect to Kafka and error out', async function () {
+  it('Should fail to connect to Kafka and error out #C3744510', async function () {
     const token = await authenticate(this.url);
     const handler = new Integrations(this.url, token);
     const res = await handler.KafkaUpdateAndReconnect(
@@ -196,8 +175,5 @@ export default function (type) {
     );
     expect(res.status).to.equal(200);
     expect(res.data).to.have.property('errors');
-
-    // reset to default state of Kafka Connector
-    return handler.KafkaUpdateAndReconnect(false, ['localhost:9092'], 'Plain');
   });
 }

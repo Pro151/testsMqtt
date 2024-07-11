@@ -2,9 +2,11 @@ import * as chai from 'chai';
 import * as MQTT from 'async-mqtt';
 import { unwrap } from '../../src/pages/construct/helper.js';
 import { authenticate } from '../../src/integration/handlers/keycloak.js';
+import { TestrailUNS } from '../../src/lib/testrail.js';
 
-import { Account } from '../../src/integration/handlers/Account.js';
 import { UNS } from '../../src/integration/handlers/UNS.js';
+import { Account } from '../../src/integration/handlers/Account.js';
+import { Integrations } from '../../src/integration/handlers/Integrations.js';
 import { Environment } from '../../src/integration/containers/Environment.js';
 
 import testAccounts from './accounts.spec.js';
@@ -19,16 +21,19 @@ import testRulesStructureTopics from './uns.rules.spec.js';
 const expect = chai.expect;
 const envType = process.env.ENVIRONMENT || 'dynamic';
 
-describe('@testcontainers - Litmus UNS', function () {
+describe('Litmus UNS', function () {
+  const testrail = new TestrailUNS();
   const env = new Environment();
 
   //#region configuration
   before(async function () {
+    await testrail.init();
     return env.init();
   });
 
   after(async function () {
-    await env.tearDown();
+    await testrail.report(true);
+    return env.tearDown();
   });
 
   beforeEach(function () {
@@ -50,6 +55,10 @@ describe('@testcontainers - Litmus UNS', function () {
         this.url = env.url;
       });
 
+      afterEach(async function () {
+        return testrail.saveResult(this.currentTest);
+      });
+
       testAccounts();
     });
 
@@ -63,6 +72,10 @@ describe('@testcontainers - Litmus UNS', function () {
         const accounts = await this.handler.getAllAccounts();
         this.id = this.handler.getAccountID(accounts, username);
         this.url = env.url;
+      });
+
+      afterEach(async function () {
+        return testrail.saveResult(this.currentTest);
       });
 
       testAccountsPermissions();
@@ -93,12 +106,20 @@ describe('@testcontainers - Litmus UNS', function () {
       await this.mqttClient.end();
     });
 
+    afterEach(async function () {
+      return testrail.saveResult(this.currentTest);
+    });
+
     testBroker();
   });
 
   describe('Dashboard', function () {
     before(function () {
       this.url = env.url;
+    });
+
+    afterEach(async function () {
+      return testrail.saveResult(this.currentTest);
     });
 
     testDashboard();
@@ -109,12 +130,24 @@ describe('@testcontainers - Litmus UNS', function () {
       this.url = env.url;
     });
 
+    afterEach(async function () {
+      testrail.saveResult(this.currentTest);
+
+      const token = await authenticate(this.url);
+      const k = new Integrations(this.url, token);
+      return k.KafkaUpdateAndReconnect(false, ['localhost:9092'], 'Plain');
+    });
+
     testIntegrationsKafka(envType.toLowerCase());
   });
 
   describe('Tools - MQTT client', function () {
     before(function () {
       this.url = env.url;
+    });
+
+    afterEach(async function () {
+      return testrail.saveResult(this.currentTest);
     });
 
     testTools();
@@ -157,6 +190,10 @@ describe('@testcontainers - Litmus UNS', function () {
 
       after(async function () {
         await this.mqttClient.end();
+      });
+
+      afterEach(async function () {
+        return testrail.saveResult(this.currentTest);
       });
 
       testUNS();
@@ -204,6 +241,16 @@ describe('@testcontainers - Litmus UNS', function () {
 
       after(async function () {
         await this.mqttClient.end();
+        const token = await authenticate(this.url);
+        const uns = new UNS(this.url, token);
+        const ns = await uns.getNamespace();
+        return uns
+          .namespaceRename(ns.data.data.namespace.id, defaultNS)
+          .then(uns.wait(1));
+      });
+
+      afterEach(async function () {
+        return testrail.saveResult(this.currentTest);
       });
 
       testRulesStructureTopics();
