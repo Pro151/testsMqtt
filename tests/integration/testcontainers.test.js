@@ -1,8 +1,8 @@
 import * as chai from 'chai';
 import * as MQTT from 'async-mqtt';
-import { unwrap } from '../../src/pages/construct/helper.js';
+import { unwrap } from '../../common/helper.js';
 import { authenticate } from '../../src/integration/handlers/keycloak.js';
-import { TestrailUNS } from '../../src/lib/testrail.js';
+import { TestrailUNS } from '../../lib/testrail.js';
 
 import { UNS } from '../../src/integration/handlers/UNS.js';
 import { Account } from '../../src/integration/handlers/Account.js';

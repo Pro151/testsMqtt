@@ -3,28 +3,67 @@
 import * as dotenv from 'dotenv';
 
 import { defineConfig } from 'cypress';
-import { addCucumberPreprocessorPlugin } from '@badeball/cypress-cucumber-preprocessor';
 import createBundler from '@bahmutov/cypress-esbuild-preprocessor';
+import { addCucumberPreprocessorPlugin } from '@badeball/cypress-cucumber-preprocessor';
 import { createEsbuildPlugin } from '@badeball/cypress-cucumber-preprocessor/esbuild';
+import onFix from 'cypress-on-fix';
 
-import log, { formatter as f } from './src/lib/log.js';
-import { reportToConsole } from './src/lib/console.info.js';
+import log, { formatter as f } from './lib/log.js';
+import { reportAndSave } from './lib/console.info.js';
 
 //#region Tasks
-import { consume, retrieve } from './src/tasks/kafka.js';
+import { consume, retrieve } from './cypress/tasks/kafka.js';
 //#endregion
 
 dotenv.config();
 
+async function setupNodeEvents(cypressOn, config) {
+  const on = onFix(cypressOn);
+  await addCucumberPreprocessorPlugin(on, config);
+
+  on(
+    'file:preprocessor',
+    createBundler({
+      plugins: [createEsbuildPlugin(config)]
+    })
+  );
+
+  on('before:run', async () => {
+    log.info(f('Preparing ..'));
+  });
+
+  on('task', {
+    kafkaSubscribe() {
+      return consume();
+    },
+    kafkaDisconnect() {
+      return retrieve();
+    }
+  });
+
+  on('after:run', async (summary) => {
+    log.info(f('Exiting ..'));
+    reportAndSave(summary);
+  });
+
+  return config;
+}
+
 export default defineConfig({
+  /* reporter: 'cypress-multi-reporters',
+  reporterOptions: {
+    reporterEnabled: 'spec, mocha-junit-reporter',
+    mochaJunitReporterReporterOptions: {
+      mochaFile: 'reports/junit/cy.results-[hash].xml'
+    }
+  }, */
   e2e: {
-    video: false,
     baseUrl: process.env.TEST_URL,
-    specPattern: ['tests/**/*.feature'],
-    supportFile: 'src/steps/support/e2e.js',
+    specPattern: 'cypress/tests/**/*.feature',
+    fixturesFolder: 'assets',
+    video: false,
     viewportWidth: 1440,
     viewportHeight: 900,
-    fixturesFolder: 'assets',
     numTestsKeptInMemory: 1,
     defaultCommandTimeout: 20000,
     screenshotOnRunFailure: true,
@@ -36,32 +75,6 @@ export default defineConfig({
       waitShort: 4000,
       waitLong: 10000
     },
-    async setupNodeEvents(on, config) {
-      await addCucumberPreprocessorPlugin(on, config);
-      on(
-        'file:preprocessor',
-        createBundler({ plugins: [createEsbuildPlugin(config)] })
-      );
-
-      on('before:run', async () => {
-        log.info(f('Preparing ..'));
-      });
-
-      on('task', {
-        kafkaSubscribe() {
-          return consume();
-        },
-        kafkaDisconnect() {
-          return retrieve();
-        }
-      });
-
-      on('after:run', async (summary) => {
-        log.info(f('Exiting ..'));
-        reportToConsole(summary);
-      });
-
-      return config;
-    }
+    setupNodeEvents
   }
 });

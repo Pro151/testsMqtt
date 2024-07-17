@@ -120,6 +120,18 @@ TEST_PASSWORD: '<admin_user_password>'
 CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 ```
 
+### Cypress UI tests on a static environment
+
+- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
+- Set the following environment variables and click 'Run pipeline'
+
+```
+# required
+CYPRESS: 'yes'
+TEST_URL: 'https://<ip>'
+TEST_PASSWORD: '<admin_user_password>'
+```
+
 ### Stress test with mqtt-stresser on a static environment
 
 - Prerequisite: Create a new user, save the password. Assign publish and subscribe permission to all (#) topics in Litmus UNS
@@ -174,9 +186,9 @@ UPSTREAM_REF=$CI_BUILD_REF_NAME
 Trigger:
 
 ```
-$ node ./scripts/slack.js testcontainers
+$ node ./lib/slack.js testcontainers
 or
-$ node ./scripts/slack.js mqtt-stresser
+$ node ./lib/slack.js mqtt-stresser
 ```
 
 ## License
