@@ -1,5 +1,5 @@
-import { halt } from '../../pages/construct/helper.js';
-import { runQuery } from '../common.js';
+import { halt } from '../../../common/helper.js';
+import { runQuery } from '../runQuery.js';
 import { Component, Method } from '../Support.js';
 
 export class Dashboard {

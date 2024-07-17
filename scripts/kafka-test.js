@@ -4,7 +4,7 @@ const args = process.argv.slice(2);
 
 import k from 'kafkajs';
 import ZstdCodec from '@kafkajs/zstd';
-import { updateStack, getStack } from '../src/pages/construct/helper.js';
+import { updateStack, getStack } from '../common/helper.js';
 import * as dotenv from 'dotenv';
 dotenv.config();
 

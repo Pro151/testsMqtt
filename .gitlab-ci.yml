@@ -47,11 +47,11 @@ test-base:
     when: on_failure
     expire_in: '7 days'
     paths:
-      - mocha/mocha-dr.log
-      - mocha/results.json
-      - mocha/results.xml
+      - reports/mocha-dr.log
+      - reports/results.json
+      - reports/results.xml
     reports:
-      junit: mocha/results.xml
+      junit: reports/results.xml
   rules:
     - when: never
 
@@ -71,7 +71,7 @@ test-integration-upstream:
     - if: $UPSTREAM == "true"
       when: always
   after_script:
-    - node ./scripts/slack.js testcontainers
+    - node ./lib/slack.js testcontainers
 
 test-integration-static:
   extends: test-base
@@ -80,6 +80,7 @@ test-integration-static:
     TEST_URL: $TEST_URL
     TEST_USERNAME: 'admin'
     TEST_PASSWORD: $TEST_PASSWORD
+    CUSTOM_KEYCLOAK_PASSWORD: $CUSTOM_KEYCLOAK_PASSWORD
   rules:
     - if: $ENVIRONMENT == "static"
       when: always
@@ -87,7 +88,36 @@ test-integration-static:
   before_script:
     - npm run unzip
   after_script:
-    - node ./scripts/slack.js testcontainers-static
+    - node ./lib/slack.js testcontainers-static
+
+test-cypress-static:
+  image: cypress/included:13.13.0
+  stage: test
+  variables:
+    NODE_TLS_REJECT_UNAUTHORIZED: 0
+    TEST_URL: $TEST_URL
+    TEST_USERNAME: 'admin'
+    TEST_PASSWORD: $TEST_PASSWORD
+  <<: *runner-tags
+  script:
+    - npm run test:ui
+  artifacts:
+    untracked: false
+    when: on_failure
+    expire_in: '7 days'
+    paths:
+      - reports/cy.custom.json
+      - reports/cy.results.html
+      - cypress/screenshots
+  rules:
+    - if: $CYPRESS == "yes"
+      when: always
+    - when: never
+  before_script:
+    - npm run unzip
+    - npx cypress install
+  after_script:
+    - node ./lib/slack.js cypress
 
 test-stresser-static:
   extends: test-base
@@ -107,13 +137,13 @@ test-stresser-static:
     - npm init es6 -y
     - npm install --save-dev axios underscore
   script:
-    - bash ./scripts/stress.sh --host $HOST --username $USERNAME --password $PASSWORD --clients $CLIENTS --msgs $MSGS --qos $QOS >> ./mocha/stress.log
+    - bash ./scripts/stress.sh --host $HOST --username $USERNAME --password $PASSWORD --clients $CLIENTS --msgs $MSGS --qos $QOS >> ./reports/stress.log
   after_script:
     - sleep 5
-    - node ./scripts/slack.js mqtt-stresser
+    - node ./lib/slack.js mqtt-stresser
   artifacts:
     untracked: false
     when: always
     expire_in: '7 days'
     paths:
-      - mocha/stress.log
+      - reports/stress.log

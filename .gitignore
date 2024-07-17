@@ -9,9 +9,15 @@ screenshots
 debug.feature
 mocha-dr.log
 *.graphql
+debug.json
 results.json
 results.xml
 stress.log
+cy.results.xml
+cy.results.json
+cy.custom.json
+cy.results.html
+cy.results.ndjson
 
 # === Docker Specific Rules ===
 de-data

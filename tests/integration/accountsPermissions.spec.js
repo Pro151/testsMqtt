@@ -1,7 +1,7 @@
 import * as chai from 'chai';
 const expect = chai.expect;
 
-import { unwrap } from '../../src/pages/construct/helper.js';
+import { unwrap } from '../../common/helper.js';
 
 export default function () {
   it('Should add Publish permission #C3584059', async function () {

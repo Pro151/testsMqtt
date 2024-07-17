@@ -1,9 +1,9 @@
 import * as chai from 'chai';
 const expect = chai.expect;
 
-import log from '../../src/lib/log.js';
+import log from '../../lib/log.js';
 
-import { unwrap } from '../../src/pages/construct/helper.js';
+import { unwrap } from '../../common/helper.js';
 import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { Account } from '../../src/integration/handlers/Account.js';
 

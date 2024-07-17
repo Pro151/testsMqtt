@@ -1,6 +1,6 @@
 import _ from 'underscore';
-import { halt } from '../../../src/pages/construct/helper.js';
-import { runQuery } from '../common.js';
+import { halt } from '../../../common/helper.js';
+import { runQuery } from '../runQuery.js';
 import { Component, Method, TopicPermisions } from '../Support.js';
 
 export class Account {

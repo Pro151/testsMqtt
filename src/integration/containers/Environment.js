@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import path from 'path';
 import { exec } from 'child_process';
 import tc, { Network, Wait } from 'testcontainers';
-import { halt } from '../../../src/pages/construct/helper.js';
+import { halt } from '../../../common/helper.js';
 
 import {
   keycloakGetAdminToken,
@@ -147,7 +147,7 @@ export class Environment {
   };
 
   _streamLogs = async function (container) {
-    this.writer = fs.createWriteStream('./mocha/mocha-dr.log');
+    this.writer = fs.createWriteStream('./reports/mocha-dr.log');
     (await container.logs())
       .on('data', (line) => {
         this.writer.write(line);
