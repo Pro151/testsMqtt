@@ -1,4 +1,4 @@
-image: almeidh/ide:develop
+image: almeidh/ide:cypress
 
 stages:
   - code-analysis
@@ -91,7 +91,6 @@ test-integration-static:
     - node ./lib/slack.js testcontainers-static
 
 test-cypress-static:
-  image: cypress/included:13.13.0
   stage: test
   variables:
     NODE_TLS_REJECT_UNAUTHORIZED: 0
@@ -135,7 +134,7 @@ test-stresser-static:
     - apk update && apk add --update bash nodejs npm
     - rm -f package.json package-lock.json
     - npm init es6 -y
-    - npm install --save-dev axios underscore
+    - npm install --save-dev axios underscore dotenv
   script:
     - bash ./scripts/stress.sh --host $HOST --username $USERNAME --password $PASSWORD --clients $CLIENTS --msgs $MSGS --qos $QOS >> ./reports/stress.log
   after_script:

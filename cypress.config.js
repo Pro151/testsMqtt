@@ -60,6 +60,7 @@ export default defineConfig({
   e2e: {
     baseUrl: process.env.TEST_URL,
     specPattern: 'cypress/tests/**/*.feature',
+    supportFile: 'cypress/support/e2e.js',
     fixturesFolder: 'assets',
     video: false,
     viewportWidth: 1440,

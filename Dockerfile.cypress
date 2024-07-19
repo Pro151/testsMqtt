@@ -1,0 +1,12 @@
+FROM cypress/browsers:node-20.10.0-chrome-121.0.6167.85-1-ff-118.0.2-edge-118.0.2088.46-1
+WORKDIR /tahoe-tests
+
+# ADD . /tahoe-tests/
+
+ENV CXXFLAGS="--std=c++17"
+
+RUN apt update
+RUN apt install -y build-essential python3 curl python3-pip docker.io
+# RUN npm install
+
+CMD [ "/bin/sh" ]
