@@ -9,18 +9,21 @@
     "lint:fix": "npx eslint --fix .",
     "zip": "tar -zcf modules.tar.gz ./node_modules",
     "unzip": "tar -xf modules.tar.gz",
+    "delete:modules": "rm -rf node_modules",
+    "delete:zipped": "rm modules.tar.gz",
     "cypress": "npx cypress open",
     "produce": "node ./scripts/kafka-test.js produce",
     "consume": "node ./scripts/kafka-test.js consume",
     "test:api": "npx cypress run --spec 'cypress/tests/api/*.feature' --browser electron -q",
-    "test:ui": "npx cypress run --spec 'cypress/tests/ui/*.new.feature' --browser electron -q",
+    "test:ui": "npx cypress run --spec 'cypress/tests/ui/*.new.feature' --browser chrome -q",
     "test:integrations": "npx cypress run --spec 'tests/**/*.feature' --env tags=@integrations --browser electron -q",
     "tc:examples": "npx mocha ./tests/integration/examples --grep @example --require dotenv/config --timeout 300000",
     "tc:compose": "npx mocha ./tests/integration/examples --grep @compose --require dotenv/config --timeout 300000",
     "tc:debug": "npx mocha ./tests/integration --grep @debug --require dotenv/config --timeout 300000 -R mocha-multi --reporter-options spec=-,json=reports/debug.json",
     "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 300000",
     "tc:integration": "npx mocha ./tests/integration/testcontainers.test.js --require dotenv/config --timeout 600000 --slow 10000 -R mocha-multi --reporter-options spec=-,json=reports/results.json,xunit=reports/results.xml",
-    "tc:integration:docker": "docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide npm run tc:integration"
+    "tc:integration:docker": "docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide npm run tc:integration",
+    "docker:build:deps": "docker run --rm --name build-deps -v /var/run/docker.sock:/var/run/docker.sock -v .:/tahoe-tests -it almeidh/ide:cypress npm install && npm run zip"
   },
   "prettier": {
     "trailingComma": "none",
