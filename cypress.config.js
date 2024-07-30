@@ -13,6 +13,7 @@ import { reportAndSave } from './lib/console.info.js';
 
 //#region Tasks
 import { consume, retrieve } from './cypress/tasks/kafka.js';
+import { changeInitialPassword } from './src/integration/handlers/keycloak.js';
 //#endregion
 
 dotenv.config();
@@ -30,6 +31,9 @@ async function setupNodeEvents(cypressOn, config) {
 
   on('before:run', async () => {
     log.info(f('Preparing ..'));
+    return changeInitialPassword(process.env.TEST_URL).catch((err) => {
+      throw new Error(err);
+    });
   });
 
   on('task', {

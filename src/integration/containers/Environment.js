@@ -6,11 +6,7 @@ import { exec } from 'child_process';
 import tc, { Network, Wait } from 'testcontainers';
 import { halt } from '../../../common/helper.js';
 
-import {
-  keycloakGetAdminToken,
-  keycloakGetIDEUserID,
-  keycloakUserResetPassword
-} from '../handlers/keycloak.js';
+import { changeInitialPassword } from '../handlers/keycloak.js';
 
 const { GenericContainer } = tc;
 
@@ -67,13 +63,9 @@ export class Environment {
       this.url = process.env.TEST_URL;
     }
 
-    const adminToken = await keycloakGetAdminToken(this.url).catch((err) => {
-      throw new Error(
-        `Please check your environment URL or credentials. \n ${err.name} \n ${err.errors}`
-      );
+    return changeInitialPassword(this.url).catch((err) => {
+      throw new Error(err);
     });
-    const userId = await keycloakGetIDEUserID(this.url, adminToken);
-    return keycloakUserResetPassword(this.url, adminToken, userId);
   };
 
   tearDown = async function () {
