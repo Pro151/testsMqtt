@@ -115,6 +115,7 @@ test-cypress-static:
   before_script:
     - npm run unzip
     - npx cypress install
+    - npx cypress verify
   after_script:
     - node ./lib/slack.js cypress
 
