@@ -130,6 +130,7 @@ CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 CYPRESS: 'yes'
 TEST_URL: 'https://<ip>'
 TEST_PASSWORD: '<admin_user_password>'
+CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 ```
 
 ### Stress test with mqtt-stresser on a static environment
