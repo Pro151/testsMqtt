@@ -8,10 +8,9 @@ Feature: IDE - Account permissions - UI
 
     Background: Navigate to IDE
         Given I visit IDE 'dashboard' url
-        When I set 'env.TEST_USERNAME' text in the usernameInput element on the 'Login' page
-        And I set 'env.TEST_PASSWORD' text in the passwordInput element on the 'Login' page
-        Then I click on the logInButton element on the 'Login' page
-        And I run 'accountCreate' mutation with username 'account{api_randint}'
+        When I run 'accountCreate' mutation with username 'account{api_randint}'
+        And I log in via API
+        Then I reload the current page
 
     Scenario: Grant permissions on topics - Deny
         When I open 'UNS' menu item
