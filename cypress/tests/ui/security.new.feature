@@ -5,9 +5,8 @@ Feature: IDE - Accounts - UI
 
   Background: Navigate to IDE
     Given I visit IDE 'dashboard' url
-    When I set 'env.TEST_USERNAME' text in the usernameInput element on the 'Login' page
-    And I set 'env.TEST_PASSWORD' text in the passwordInput element on the 'Login' page
-    Then I click on the logInButton element on the 'Login' page
+    And I log in via API
+    Then I reload the current page
 
   Scenario: Create an account
     When I open 'Security' menu item
