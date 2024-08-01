@@ -113,9 +113,7 @@ test-cypress-static:
       when: always
     - when: never
   before_script:
-    - npm run unzip
-    - npx cypress install
-    - npx cypress verify
+    - npm install --force
   after_script:
     - node ./lib/slack.js cypress
 
