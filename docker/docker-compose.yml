@@ -158,14 +158,30 @@ services:
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_SASL_ENABLED: 'true'
+      KAFKA_OPTS: '-Djava.security.auth.login.config=/etc/kafka/configs/zookeeper_jaas.conf'
     networks:
       - custom-tahoe
     ports:
       - '2181:2181'
+    volumes:
+      - ./zookeeper_jaas.conf:/etc/kafka/configs/zookeeper_jaas.conf
 
-  kafka:
+  zookeeper-add-kafka-users:
+    image: confluentinc/cp-kafka:latest
+    container_name: 'zookeeper-add-kafka-users'
+    depends_on:
+      - zookeeper
+    command: "bash -c 'echo Waiting for Zookeeper to be ready... && \
+      cub zk-ready zookeeper:2181 120 && \
+      kafka-configs --zookeeper zookeeper:2181 --alter --add-config 'SCRAM-SHA-256=[password=admin-secret],SCRAM-SHA-512=[password=admin-secret]' --entity-type users --entity-name admin'"
+    networks:
+      - custom-tahoe
+
+  kafka-none-plain:
     image: confluentinc/cp-kafka:latest
     container_name: kafka
+    profiles: ['kafka']
     depends_on:
       - zookeeper
     environment:
@@ -186,6 +202,56 @@ services:
     ports:
       - '9092:9092'
       - '9093:9093'
+
+  kafka-scram256:
+    image: confluentinc/cp-kafka:latest
+    container_name: kafka
+    profiles: ['kafka256']
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_LISTENERS: SASL_PLAINTEXT://:9092
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      ZOOKEEPER_SASL_ENABLED: 'false'
+      KAFKA_ADVERTISED_LISTENERS: SASL_PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: SASL_PLAINTEXT:SASL_PLAINTEXT
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: SCRAM-SHA-256
+      KAFKA_SASL_ENABLED_MECHANISMS: SCRAM-SHA-256
+      KAFKA_INTER_BROKER_LISTENER_NAME: SASL_PLAINTEXT
+      KAFKA_OPTS: '-Djava.security.auth.login.config=/etc/kafka/configs/kafka_server_jaas.conf'
+    volumes:
+      - ./kafka_scram_jaas.conf:/etc/kafka/configs/kafka_server_jaas.conf
+    networks:
+      - custom-tahoe
+    ports:
+      - '9092:9092'
+
+  kafka-scram512:
+    image: confluentinc/cp-kafka:latest
+    container_name: kafka
+    profiles: ['kafka512']
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_LISTENERS: SASL_PLAINTEXT://:9092
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      ZOOKEEPER_SASL_ENABLED: 'false'
+      KAFKA_ADVERTISED_LISTENERS: SASL_PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: SASL_PLAINTEXT:SASL_PLAINTEXT
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: SCRAM-SHA-512
+      KAFKA_SASL_ENABLED_MECHANISMS: SCRAM-SHA-512
+      KAFKA_INTER_BROKER_LISTENER_NAME: SASL_PLAINTEXT
+      KAFKA_OPTS: '-Djava.security.auth.login.config=/etc/kafka/configs/kafka_server_jaas.conf'
+    volumes:
+      - ./kafka_scram_jaas.conf:/etc/kafka/configs/kafka_server_jaas.conf
+    networks:
+      - custom-tahoe
+    ports:
+      - '9092:9092'
 
 networks:
   custom-tahoe:
