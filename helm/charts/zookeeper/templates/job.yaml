@@ -1,0 +1,22 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: 'zookeeper-add-kafka-users'
+  annotations:
+    'helm.sh/hook': post-install
+    'helm.sh/hook-weight': '-5'
+spec:
+  template:
+    spec:
+      containers:
+        - name: add-users
+          image: confluentinc/cp-kafka:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            [
+              '/bin/sh',
+              '-c',
+              "cub zk-ready zookeeper256:2182 120 && kafka-configs --zookeeper zookeeper256:2182 --alter --add-config 'SCRAM-SHA-256=[password=admin-secret]' --entity-type users --entity-name admin && cub zk-ready zookeeper512:2183 120 && kafka-configs --zookeeper zookeeper512:2183 --alter --add-config 'SCRAM-SHA-512=[password=admin-secret]' --entity-type users --entity-name admin"
+            ]
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 0
