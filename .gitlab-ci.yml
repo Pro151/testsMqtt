@@ -47,7 +47,7 @@ test-base:
     when: on_failure
     expire_in: '7 days'
     paths:
-      - reports/mocha-dr.log
+      - reports/*.log
       - reports/results.json
       - reports/results.xml
     reports:

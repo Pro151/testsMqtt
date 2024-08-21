@@ -3,15 +3,15 @@
 
 import * as mqtt from 'mqtt';
 
-const brokerUrl = 'mqtt:<ip>';
+const brokerUrl = 'mqtt://<ip>';
 const options = {
   clientId: 'node',
-  username: 'node-subscriber',
+  username: 'node',
   password: ''
 };
 
 const client = mqtt.connect(brokerUrl, options);
-const topic = 'internal/mqtt-stresser/+/+';
+const topic = '#';
 let counter = 0;
 
 function subscribeTo() {
@@ -51,8 +51,8 @@ client.on('connect', function () {
 });
 
 client.on('message', (t, payload) => {
-  console.log('Received Message:', t, payload.toString());
-  // counter = counter + 1
+  counter += 1;
+  console.log(`Received Message [${counter}]: ${t}\n${payload.toString()}`);
 });
 
 client.on('error', function (error) {

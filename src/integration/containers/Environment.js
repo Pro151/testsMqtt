@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import path from 'path';
 import { exec } from 'child_process';
 import tc, { Network, Wait } from 'testcontainers';
+import log, { formatter as f } from '../../../lib/log.js';
 import { halt } from '../../../common/helper.js';
 
 import { changeInitialPassword } from '../handlers/keycloak.js';
@@ -39,7 +40,9 @@ export class Environment {
 
       await this._redisContainer(network);
       await this._postgresContainer(network);
-      await this._migrationContainer(network);
+      const mqttmigrate = await this._migrationContainer(network);
+      await this._streamLogs(mqttmigrate);
+
       await this._keycloakContainer(network);
       await this._deContainer(network);
       await this._zookeeperContainer(network);
@@ -139,7 +142,8 @@ export class Environment {
   };
 
   _streamLogs = async function (container) {
-    this.writer = fs.createWriteStream('./reports/mocha-dr.log');
+    const containerName = container.getName();
+    this.writer = fs.createWriteStream(`./reports/${containerName}.log`);
     (await container.logs())
       .on('data', (line) => {
         this.writer.write(line);
@@ -186,10 +190,10 @@ export class Environment {
       ])
       .withHealthCheck({
         test: ['CMD-SHELL', 'pg_isready -U postgres'],
-        interval: 5000,
-        timeout: 5000,
+        interval: 2000,
+        timeout: 11000,
         retries: 5,
-        startPeriod: 1000
+        startPeriod: 3000
       })
       .withWaitStrategy(
         Wait.forAll([
@@ -205,6 +209,7 @@ export class Environment {
     const tag = this._evalMQTTImageVersion();
     const image = `${MQTT_IMAGE}:${tag}`;
     const connection = `postgres://${process.env.MQTT_ADMIN_USER}:${process.env.MQTT_ADMIN_PASSWORD}@postgres:5432/${process.env.MQTT_DB}?search_path=${process.env.MQTT_SCHEMA}&sslmode=disable`;
+    log.debug(f(connection));
 
     return new GenericContainer(image)
       .withName('migration')
