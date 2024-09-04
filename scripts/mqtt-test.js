@@ -1,20 +1,11 @@
 /* eslint-disable no-console */
 /* eslint-disable no-unused-vars */
 
+const args = process.argv.slice(2);
+
 import * as mqtt from 'mqtt';
 
-const brokerUrl = 'mqtt://<ip>';
-const options = {
-  clientId: 'node',
-  username: 'node',
-  password: ''
-};
-
-const client = mqtt.connect(brokerUrl, options);
-const topic = '#';
-let counter = 0;
-
-function subscribeTo() {
+function subscribeTo(client, topic) {
   client.subscribe(topic, {}, function (err) {
     console.log('Subscribed to topic: ' + topic);
     if (err) {
@@ -23,7 +14,7 @@ function subscribeTo() {
   });
 }
 
-function publishMsg(number) {
+function publishMsg(client, topic, number) {
   if (number > 10) {
     client.end();
     return;
@@ -44,17 +35,46 @@ function publishMsg(number) {
   setTimeout(() => publishMsg(number + 1), 3000);
 }
 
-client.on('connect', function () {
-  console.log('Connected to MQTT Broker');
-  subscribeTo();
-  // publishMsg(1);
-});
+if (args[0] === '--projectRoot') {
+  // pass
+} else {
+  try {
+    if (args.length !== 4) {
+      throw new Error(
+        "Please provide exactly 4 arguments: 'topic name', 'user', 'password', 'host'"
+      );
+    }
 
-client.on('message', (t, payload) => {
-  counter += 1;
-  console.log(`Received Message [${counter}]: ${t}\n${payload.toString()}`);
-});
+    const t = args[0];
+    const user = args[1];
+    const pw = args[2];
+    const host = args[3];
 
-client.on('error', function (error) {
-  console.error(`Error: ${error}`);
-});
+    const brokerUrl = `mqtt://${host}`;
+    const options = {
+      clientId: 'node' + Math.floor(Math.random() * 899999 + 100000).toString(),
+      username: user,
+      password: pw
+    };
+
+    const c = mqtt.connect(brokerUrl, options);
+    let counter = 0;
+
+    c.on('connect', function () {
+      console.log('Connected to MQTT Broker');
+      subscribeTo(c, t);
+      // publishMsg(c, t, 1);
+    });
+
+    c.on('message', (t, payload) => {
+      counter += 1;
+      console.log(`Received Message [${counter}]: ${t}\n${payload.toString()}`);
+    });
+
+    c.on('error', function (error) {
+      console.error(`Error: ${error}`);
+    });
+  } catch (error) {
+    console.error(error);
+  }
+}

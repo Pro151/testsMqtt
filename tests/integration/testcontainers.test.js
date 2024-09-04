@@ -17,6 +17,7 @@ import testIntegrationsKafka from './kafka.spec.js';
 import testTools from './tools.spec.js';
 import testUNS from './uns.spec.js';
 import testRulesStructureTopics from './uns.rules.spec.js';
+import testSpecificCases from './specific.spec.js';
 
 const expect = chai.expect;
 const envType = process.env.ENVIRONMENT || 'dynamic';
@@ -256,4 +257,115 @@ describe('Litmus UNS', function () {
       testRulesStructureTopics();
     });
   });
+
+  const repeat = Array.from({ length: 10 }, (_, index) => index + 1);
+  for (const rep of repeat) {
+    if (envType.toLowerCase() !== 'static' && rep > 1) {
+      break;
+    }
+    describe(`Specific case - attempt ${rep}`, function () {
+      before(async function () {
+        const mqttUrl = env.getMqttUrl();
+        this.url = env.url;
+
+        const token = await authenticate(env.url);
+        const accHandler = new Account(env.url, token);
+
+        const acc1 = await accHandler.createAccount(
+          unwrap('client{create_randint}')
+        );
+        const acc2 = await accHandler.createAccount(
+          unwrap('client{create_randint}')
+        );
+        const acc3 = await accHandler.createAccount(
+          unwrap('client{create_randint}')
+        );
+        const acc4 = await accHandler.createAccount(
+          unwrap('client{create_randint}')
+        );
+        const acc5 = await accHandler.createAccount(
+          unwrap('publisher{create_randint}')
+        );
+
+        await accHandler.wait(3);
+
+        const accData = [
+          {
+            clientId: acc1.data.data.accountCreate.account.username,
+            username: acc1.data.data.accountCreate.account.username,
+            password: acc1.data.data.accountCreate.password
+          },
+          {
+            clientId: acc2.data.data.accountCreate.account.username,
+            username: acc2.data.data.accountCreate.account.username,
+            password: acc2.data.data.accountCreate.password
+          },
+          {
+            clientId: acc3.data.data.accountCreate.account.username,
+            username: acc3.data.data.accountCreate.account.username,
+            password: acc3.data.data.accountCreate.password
+          },
+          {
+            clientId: acc4.data.data.accountCreate.account.username,
+            username: acc4.data.data.accountCreate.account.username,
+            password: acc4.data.data.accountCreate.password
+          },
+          {
+            clientId: acc5.data.data.accountCreate.account.username,
+            username: acc5.data.data.accountCreate.account.username,
+            password: acc5.data.data.accountCreate.password
+          }
+        ];
+
+        const accounts = await accHandler.getAllAccounts();
+        await accHandler.accountAddRules(
+          accHandler.getAccountID(accounts, accData[0].username),
+          '#',
+          'Subscribe'
+        );
+        await accHandler.accountAddRules(
+          accHandler.getAccountID(accounts, accData[1].username),
+          '#',
+          'Subscribe'
+        );
+        await accHandler.accountAddRules(
+          accHandler.getAccountID(accounts, accData[2].username),
+          '#',
+          'Subscribe'
+        );
+        await accHandler.accountAddRules(
+          accHandler.getAccountID(accounts, accData[3].username),
+          '#',
+          'Subscribe'
+        );
+        await accHandler.accountAddRules(
+          accHandler.getAccountID(accounts, accData[4].username),
+          '#',
+          'publishSubscribe'
+        );
+
+        this.client1 = MQTT.connect(mqttUrl, accData[0]);
+        this.client2 = MQTT.connect(mqttUrl, accData[1]);
+        this.client3 = MQTT.connect(mqttUrl, accData[2]);
+        this.client4 = MQTT.connect(mqttUrl, accData[3]);
+        this.publisher = MQTT.connect(mqttUrl, accData[4]);
+
+        await accHandler.wait(5);
+      });
+
+      afterEach(async function () {
+        return testrail.saveResult(this.currentTest);
+      });
+
+      after(async function () {
+        await this.client1.end();
+        await this.client2.end();
+        await this.client3.end();
+        await this.client4.end();
+        await this.publisher.end();
+      });
+
+      testSpecificCases();
+    });
+  }
 });

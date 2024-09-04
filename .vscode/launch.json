@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "args": [
+        "--grep",
+        "@debug",
+        "--require",
+        "dotenv/config",
+        "-R",
+        "mocha-multi",
+        "--reporter-options",
+        "spec=-,json=reports/debug.json",
+        "--timeout",
+        "300000",
+        "${workspaceFolder}/tests/integration"
+      ],
+      "internalConsoleOptions": "openOnSessionStart",
+      "name": "Mocha Tests",
+      "program": "${workspaceFolder}/node_modules/mocha/bin/_mocha",
+      "request": "launch",
+      "skipFiles": ["<node_internals>/**"],
+      "type": "node",
+      "envFile": "${workspaceFolder}/.env"
+    }
+  ],
+  "compounds": []
+}
