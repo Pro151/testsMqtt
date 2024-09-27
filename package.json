@@ -15,7 +15,8 @@
     "produce": "node ./scripts/kafka-test.js produce",
     "consume": "node ./scripts/kafka-test.js consume",
     "test:api": "npx cypress run --spec 'cypress/tests/api/*.feature' --browser electron -q",
-    "test:ui": "npx cypress run --spec 'cypress/tests/ui/*.new.feature' --browser chrome -q",
+    "test:ui": "npx cypress run --spec 'cypress/tests/ui/*.feature' --env tags=\"not @ignore\" --browser chrome -q",
+    "debug:ui": "npx cypress run --spec 'cypress/tests/ui/*.feature' --env tags=@debug --browser chrome -q",
     "test:integrations": "npx cypress run --spec 'tests/**/*.feature' --env tags=@integrations --browser electron -q",
     "tc:examples": "npx mocha ./tests/integration/examples --grep @example --require dotenv/config --timeout 300000",
     "tc:compose": "npx mocha ./tests/integration/examples --grep @compose --require dotenv/config --timeout 300000",
@@ -23,7 +24,7 @@
     "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 300000",
     "tc:integration": "npx mocha ./tests/integration/testcontainers.test.js --require dotenv/config --timeout 600000 --slow 10000 -R mocha-multi --reporter-options spec=-,json=reports/results.json,xunit=reports/results.xml",
     "tc:integration:docker": "docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide npm run tc:integration",
-    "docker:build:deps": "docker run --rm --name build-deps -v /var/run/docker.sock:/var/run/docker.sock -v .:/tahoe-tests -it almeidh/ide:cypress npm install --force && npm run zip"
+    "docker:build:deps": "npm run delete:modules && npm run delete:zipped && docker run --rm --name build-deps -v /var/run/docker.sock:/var/run/docker.sock -v .:/tahoe-tests -it almeidh/ide:cypress npm ci && npm run zip && npm run delete:modules"
   },
   "prettier": {
     "trailingComma": "none",
@@ -72,7 +73,7 @@
     "axios": "1.6.7",
     "chai": "5.0.3",
     "cypress": "13.13.0",
-    "cypress-keycloak": "2.0.1",
+    "cypress-keycloak": "2.0.2",
     "cypress-multi-reporters": "1.6.4",
     "cypress-on-fix": "1.0.3",
     "cypress-xpath": "2.0.1",

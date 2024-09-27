@@ -1,10 +1,12 @@
 Feature: IDE - Account permissions - UI
 
+    # Note: Expand the tests on granting permissions. Check the actual permissions, publish, subscribe, deny
+
     # Tests:
-    #       Grant permissions on topics - Deny
-    #       Grant permissions on topics - Publish
-    #       Grant permissions on topics - Publish & Subscribe
-    #       Grant permissions on topics - Subscribe
+    #       Add Deny permission to an account
+    #       Add Publish permission to an account
+    #       Add Publish & Subscribe permission to an account
+    #       Add Subscribe permission to an account
 
     Background: Navigate to IDE
         Given I visit IDE 'dashboard' url
@@ -12,7 +14,7 @@ Feature: IDE - Account permissions - UI
         And I log in via API
         Then I reload the current page
 
-    Scenario: Grant permissions on topics - Deny
+    Scenario: Add Deny permission to an account #C3412994
         When I open 'UNS' menu item
         And I open 'Explore' sub-menu item
         Then I select 'Unified' tab on the 'Explore' page
@@ -25,7 +27,7 @@ Feature: IDE - Account permissions - UI
         Then I click on the saveButton element on the 'Explore' page
         And I check that message element with 'Permission added' text is displayed on the 'Integrations' page
 
-    Scenario: Grant permissions on topics - Publish
+    Scenario: Add Publish permission to an account #C3412995
         When I open 'UNS' menu item
         And I open 'Explore' sub-menu item
         Then I select 'Unified' tab on the 'Explore' page
@@ -38,7 +40,7 @@ Feature: IDE - Account permissions - UI
         Then I click on the saveButton element on the 'Explore' page
         And I check that message element with 'Permission added' text is displayed on the 'Integrations' page
 
-    Scenario: Grant permissions on topics - Publish & Subscribe
+    Scenario: Add Publish & Subscribe permission to an account #C3412996
         When I open 'UNS' menu item
         And I open 'Explore' sub-menu item
         Then I select 'Unified' tab on the 'Explore' page
@@ -51,7 +53,7 @@ Feature: IDE - Account permissions - UI
         Then I click on the saveButton element on the 'Explore' page
         And I check that message element with 'Permission added' text is displayed on the 'Integrations' page
 
-    Scenario: Grant permissions on topics - Subscribe
+    Scenario: Add Subscribe permission to an account #C3412997
         When I open 'UNS' menu item
         And I open 'Explore' sub-menu item
         Then I select 'Unified' tab on the 'Explore' page

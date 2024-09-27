@@ -1,12 +1,6 @@
 Feature: IDE - UNS - UI
 
-    # Note: Expand the tests on granting permissions. Check the actual permissions, publish, subscribe, deny
-
     # Tests:
-    #       Grant permissions on topics - Deny
-    #       Grant permissions on topics - Publish
-    #       Grant permissions on topics - Publish & Subscribe
-    #       Grant permissions on topics - Subscribe
     #       Send messages to MQTT - Publish
     #       Receive messages from MQTT - Subscribe
     #       Verify UNS structure created for 'enterprise/site/area/productionunit'

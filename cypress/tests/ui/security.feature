@@ -8,7 +8,7 @@ Feature: IDE - Accounts - UI
     And I log in via API
     Then I reload the current page
 
-  Scenario: Create an account
+  Scenario: Create an account #C3584049
     When I open 'Security' menu item
     And I open 'Accounts' sub-menu item
     And I click on the addAccountIcon element on the 'Accounts' page

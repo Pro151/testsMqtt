@@ -31,3 +31,22 @@ Then(
       .should('be.visible');
   }
 );
+
+Then(
+  /^I try to change the password to '(.*)' on initial '(.*)' page$/,
+  (newPw, page) => {
+    const waitTime = Cypress.env('wait1');
+    newPw = unwrap(newPw);
+    let pg = getFromFactory(page);
+    cy.get('body').then(($body) => {
+      if ($body.find(pg['changePwMessage']).length > 0) {
+        pg['changePwInput'].click().clear().type(newPw).wait(waitTime);
+        pg['confirmChangePwInput'].click().clear().type(newPw).wait(waitTime);
+        return pg['submitButton'].click().wait(waitTime);
+      } else {
+        pg['passwordInput'].click().clear().type(newPw).wait(waitTime);
+        return pg['logInButton'].click().wait(waitTime);
+      }
+    });
+  }
+);

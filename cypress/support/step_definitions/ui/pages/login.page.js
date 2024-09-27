@@ -6,7 +6,19 @@ export class LoginPage extends Base {
   }
 
   get usernameInput() {
-    return cy.get('input[placeholder="Enter username"]');
+    return cy.get('input[placeholder="Enter username or email"]');
+  }
+
+  get changePwMessage() {
+    return 'span[class="kc-feedback-text"]';
+  }
+
+  get changePwInput() {
+    return cy.get('input[name="password-new"]');
+  }
+
+  get confirmChangePwInput() {
+    return cy.get('input[name="password-confirm"]');
   }
 
   get passwordInput() {
@@ -15,5 +27,9 @@ export class LoginPage extends Base {
 
   get logInButton() {
     return cy.get('input[name="login"]');
+  }
+
+  get submitButton() {
+    return cy.get('input[value="Submit"]');
   }
 }

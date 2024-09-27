@@ -11,6 +11,8 @@ import onFix from 'cypress-on-fix';
 import log, { formatter as f } from './lib/log.js';
 import { reportAndSave } from './lib/console.info.js';
 
+import { TestrailUNS } from './lib/testrail.js';
+
 //#region Tasks
 import { consume, retrieve } from './cypress/tasks/kafka.js';
 import { changeInitialPassword } from './src/integration/handlers/keycloak.js';
@@ -20,6 +22,8 @@ dotenv.config();
 
 async function setupNodeEvents(cypressOn, config) {
   const on = onFix(cypressOn);
+  const testrail = new TestrailUNS();
+
   await addCucumberPreprocessorPlugin(on, config);
 
   on(
@@ -31,6 +35,9 @@ async function setupNodeEvents(cypressOn, config) {
 
   on('before:run', async () => {
     log.info(f('Preparing ..'));
+    if (testrail.enabled) {
+      await testrail.init();
+    }
     return changeInitialPassword(process.env.TEST_URL).catch((err) => {
       throw new Error(err);
     });
@@ -45,9 +52,19 @@ async function setupNodeEvents(cypressOn, config) {
     }
   });
 
+  // eslint-disable-next-line no-unused-vars
+  on('after:spec', async (spec, results) => {
+    if (testrail.enabled) {
+      testrail.collectResults(results.tests);
+    }
+  });
+
   on('after:run', async (summary) => {
     log.info(f('Exiting ..'));
     reportAndSave(summary);
+    if (testrail.enabled) {
+      await testrail.addResultsForTestCasesCypress();
+    }
   });
 
   return config;

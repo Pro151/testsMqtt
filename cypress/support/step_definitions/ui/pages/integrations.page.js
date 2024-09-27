@@ -6,7 +6,7 @@ export class IntegrationsPage extends Base {
   }
 
   get kafkaConnector() {
-    return cy.xpath("//h2[.='Kafka Connector']");
+    return cy.xpath('//p[.=" localhost:9092 "]/../h2');
   }
 
   get listOfBrokersInput() {
@@ -21,8 +21,16 @@ export class IntegrationsPage extends Base {
     return cy.xpath('//input[@formcontrolname="Password"]');
   }
 
-  get topicInput() {
-    return cy.xpath('//input[@formcontrolname="Topic"]');
+  get inTopic() {
+    return cy.xpath('//input[@formcontrolname="InTopic"]');
+  }
+
+  get kafkaTopic() {
+    return cy.xpath('//input[@formcontrolname="OutTopic"]');
+  }
+
+  get saveMapping() {
+    return cy.xpath('//button/mat-icon[.="save"]');
   }
 
   get requireSSL() {
@@ -31,13 +39,17 @@ export class IntegrationsPage extends Base {
     );
   }
 
+  get addTopicMapping() {
+    return cy.xpath('//button/mat-icon[.="add"]');
+  }
+
   get saveButton() {
     return cy.xpath('//button[@type="submit"]');
   }
 
   get kafkaConnectorToggle() {
     return cy.xpath(
-      '//h2[.="Kafka Connector"]/ancestor::div[starts-with(@class, "container")]//mat-slide-toggle'
+      '//h2[.="default"]/ancestor::div[starts-with(@class, "container")]//mat-slide-toggle'
     );
   }
 
