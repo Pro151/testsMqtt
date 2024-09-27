@@ -6,6 +6,7 @@ node_modules
 # === Specific Rules ===
 videos
 screenshots
+downloads.htm
 debug.feature
 *.log
 *.graphql

@@ -1,4 +1,4 @@
-FROM cypress/browsers:node-20.10.0-chrome-121.0.6167.85-1-ff-118.0.2-edge-118.0.2088.46-1
+FROM cypress/browsers:node-20.14.0-chrome-126.0.6478.114-1-ff-127.0.1-edge-126.0.2592.61-1
 WORKDIR /tahoe-tests
 
 # ADD . /tahoe-tests/
@@ -6,7 +6,11 @@ WORKDIR /tahoe-tests
 ENV CXXFLAGS="--std=c++17"
 
 RUN apt update
-RUN apt install -y build-essential python3 curl python3-pip docker.io
+RUN apt install -y build-essential python3 python3-pip curl docker.io xvfb
+
+# RUN XDG_USER=$(id -u)
+# ENV XDG_RUNTIME_DIR=/tmp/users/$XDG_USER
+
 # RUN npm install
 
 CMD [ "/bin/sh" ]
