@@ -14,14 +14,6 @@ export class AccountsPage extends Base {
     return cy.xpath('//mat-icon[.="add"]/ancestor::button');
   }
 
-  get searchAccountIcon() {
-    return cy.get("button[mattooltip='Show filter']");
-  }
-
-  get searchAccountInput() {
-    return cy.get('input[placeholder="Search"]');
-  }
-
   get accountNameInput() {
     return cy.get('input[formcontrolname="username"]');
   }

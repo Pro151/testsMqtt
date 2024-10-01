@@ -15,6 +15,7 @@ import { TestrailUNS } from './lib/testrail.js';
 
 //#region Tasks
 import { consume, retrieve } from './cypress/tasks/kafka.js';
+import { connect, disconnect } from './cypress/tasks/mqtt.js';
 import { changeInitialPassword } from './src/integration/handlers/keycloak.js';
 //#endregion
 
@@ -49,6 +50,12 @@ async function setupNodeEvents(cypressOn, config) {
     },
     kafkaDisconnect() {
       return retrieve();
+    },
+    MQTTConnect({ url, u, p }) {
+      return connect(url, u, p);
+    },
+    MQTTDisconnect({ a }) {
+      return disconnect(a);
     }
   });
 

@@ -3,14 +3,33 @@ import { Given, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { getValue, unwrap, getStack } from '../../../../common/helper';
 import { publishToMQTT, subscribeToMQTT } from './handlers/mqHandler';
 
+const brokerUrl = `ws://${Cypress.env('TEST_URL').replace(
+  'https://',
+  ''
+)}:1882`;
+
+Then(
+  /^I (connect|disconnect) (to|from) the UNS using '(.*)' account$/,
+  (action, route, acc) => {
+    acc = unwrap(acc);
+    const pw = getValue(acc);
+    cy.log('Account: ' + acc);
+
+    if (action === 'connect') {
+      cy.task('MQTTConnect', {
+        url: brokerUrl,
+        u: acc,
+        p: pw
+      });
+    } else {
+      cy.task('MQTTDisconnect', { a: acc });
+    }
+  }
+);
+
 Given(
   /^I send message '(.*)' to '(.*)' topic using '(.*)' account$/,
   (msg, topic, acc) => {
-    const brokerUrl = `wss://${Cypress.env('TEST_URL').replace(
-      'https://',
-      ''
-    )}:8882`;
-
     topic = unwrap(topic);
     acc = unwrap(acc);
     cy.log('Account: ' + acc);
@@ -34,11 +53,6 @@ Given(
 Given(
   /^I receive message '(.*)' in '(.*)' topic using '(.*)' account$/,
   (msg, topic, acc) => {
-    const brokerUrl = `wss://${Cypress.env('TEST_URL').replace(
-      'https://',
-      ''
-    )}:8882`;
-
     topic = unwrap(topic);
     acc = unwrap(acc);
     cy.log('Account: ' + acc);

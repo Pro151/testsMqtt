@@ -1,5 +1,4 @@
 Feature: IDE - Login - UI
-
     # Tests:
     #       Verify password change on initial system log in
     #       Verify successful login and dashboard redirection
