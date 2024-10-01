@@ -15,6 +15,14 @@ export class Base {
     return cy.xpath('//simple-snack-bar/div');
   }
 
+  get searchIcon() {
+    return cy.get("button[mattooltip='Show filter']");
+  }
+
+  get searchInput() {
+    return cy.get('input[placeholder="Search"]');
+  }
+
   selectTab(tabName) {
     cy.get("div[role='tab']").each(($el) => {
       if ($el.text() === tabName) {

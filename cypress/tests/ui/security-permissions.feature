@@ -1,7 +1,4 @@
 Feature: IDE - Account permissions - UI
-
-    # Note: Expand the tests on granting permissions. Check the actual permissions, publish, subscribe, deny
-
     # Tests:
     #       Add Deny permission to an account
     #       Add Publish permission to an account

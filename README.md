@@ -13,9 +13,22 @@ The main components/dependencies of this solution are:
 - [x] Testcontainers
 - [x] Docker
 
+Additional installations required on Windows:
+
+- Visual Studio Community
+- Visual Studio Build Tools
+- Python
+
+Additional installations required on Mac:
+
+- Xcode
+- Command Line Tools
+
+> **Note:** Additional installations are required for successfully building the dependencies (kafkajs)
+
 The solution supports:
 
-- API, and UI/E2E testing with Cypress (outdated)
+- API, and UI/E2E testing with Cypress
 - Integration tests with Testcontainers and Docker using Mocha
 
 ### Cypress & Cucumber:
@@ -34,6 +47,7 @@ Testcontainers is a Node.js library that provides lightweight, throwaway instanc
 
 ```
 # .env
+ENVIRONMENT=<static|dynamic>
 TEST_URL="https://<ip>"
 TEST_USERNAME="<username>"
 TEST_PASSWORD="<password>"
@@ -77,9 +91,6 @@ Installation and execution:
 ```
 # to install dependencies
 $ npm ci
-
-# to run all API and UI tests
-$ npm test
 
 # to run Cypress UI tests only
 $ npm run test:ui
@@ -169,11 +180,21 @@ $ npm run lint:check
 
 Available for the UI and API tests using Cypress.
 
-2. Slack reporter
+2. [Testrail](https://litmusqa.testrail.io/index.php?/runs/overview/10) reporter
+
+Available for both UI and API tests. Every test has it's own identifier in the title, for Testrail (#CXXXXXXX)
+
+```
+REPORT_TO_TESTRAIL=true
+TESTRAIL_USERNAME=<username>@litmus.io
+TESTRAIL_API_KEY="<api_key>"
+```
+
+3. Slack reporter
 
 Available in the `#notification-tahoe` slack channel.
 
-> **Note:** Used only in `test-integration-upstream` CI job.
+> **Note:** Configured in the CI pipelines only
 
 Required environment variables:
 
@@ -188,6 +209,8 @@ Trigger:
 
 ```
 $ node ./lib/slack.js testcontainers
+or
+$ node ./lib/slack.js cypress
 or
 $ node ./lib/slack.js mqtt-stresser
 ```
