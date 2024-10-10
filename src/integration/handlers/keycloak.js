@@ -146,7 +146,7 @@ export async function keycloakGetIDEClientSecret(url, token, clientID) {
 export async function changeInitialPassword(url) {
   const adminToken = await keycloakGetAdminToken(url).catch((err) => {
     throw new Error(
-      `${err.name} \nPlease check your environment URL or credentials.`
+      `${err.name} \nPlease check your environment URL or credentials.\nURL received: ${url}`
     );
   });
   const userId = await keycloakGetIDEUserID(url, adminToken);

@@ -9,6 +9,7 @@
     "lint:fix": "npx eslint --fix .",
     "zip": "tar -zcf modules.tar.gz ./node_modules",
     "unzip": "tar -xf modules.tar.gz",
+    "unzip-cache": "tar -xf cypress-cache.tar.gz -C /root/.cache/Cypress",
     "delete:modules": "rm -rf node_modules",
     "delete:zipped": "rm modules.tar.gz",
     "cypress": "npx cypress open",
@@ -16,6 +17,7 @@
     "consume": "node ./scripts/kafka-test.js consume",
     "test:api": "npx cypress run --spec 'cypress/tests/api/*.feature' --browser electron -q",
     "test:ui": "npx cypress run --spec 'cypress/tests/ui/*.feature' --env tags=\"not @ignore\" --browser chrome -q",
+    "tc:ui": "node ./scripts/run_cy_dynamic.js",
     "debug:ui": "npx cypress run --spec 'cypress/tests/ui/*.feature' --env tags=@debug --browser chrome -q",
     "test:integrations": "npx cypress run --spec 'tests/**/*.feature' --env tags=@integrations --browser electron -q",
     "tc:examples": "npx mocha ./tests/integration/examples --grep @example --require dotenv/config --timeout 300000",
@@ -23,7 +25,8 @@
     "tc:debug": "npx mocha ./tests/integration --grep @debug --require dotenv/config --timeout 300000 -R mocha-multi --reporter-options spec=-,json=reports/debug.json",
     "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 300000",
     "tc:integration": "npx mocha ./tests/integration/testcontainers.test.js --require dotenv/config --timeout 600000 --slow 10000 -R mocha-multi --reporter-options spec=-,json=reports/results.json,xunit=reports/results.xml",
-    "tc:integration:docker": "docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide npm run tc:integration",
+    "tc:integration:docker": "docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide:cypress npm run tc:integration",
+    "tc:ui:docker": "docker run --name cypress --rm -it -v .:/tahoe-tests almeidh/ide:cypress /bin/bash",
     "docker:build:deps": "npm run delete:modules && npm run delete:zipped && docker run --rm --name build-deps -v /var/run/docker.sock:/var/run/docker.sock -v .:/tahoe-tests -it almeidh/ide:cypress npm ci && npm run zip && npm run delete:modules"
   },
   "prettier": {
@@ -89,6 +92,7 @@
     "pg": "8.11.3",
     "pre-commit": "1.2.2",
     "prettier": "3.0.3",
+    "tar-fs": "3.0.6",
     "testcontainers": "10.6.0",
     "testrail-api": "1.3.6",
     "underscore": "1.13.6"
