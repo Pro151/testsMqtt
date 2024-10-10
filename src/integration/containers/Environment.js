@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 
 import * as fs from 'fs';
+import tar from 'tar-fs';
 import path from 'path';
 import { exec } from 'child_process';
 import tc, { Network, Wait } from 'testcontainers';
@@ -25,7 +26,9 @@ export class Environment {
     this.errors = ['WARNING: DATA RACE', 'panic', 'runtime error'];
     this.host = null;
     this.environment = process.env.ENVIRONMENT || 'dynamic';
+    this.network = null;
     this.mqttPort = null;
+    this.uiPort = null;
     this.writer = null;
     this.detected = null;
     this.summary = {
@@ -36,39 +39,42 @@ export class Environment {
 
   init = async function () {
     if (this.environment.toLowerCase() !== 'static') {
-      const network = await new Network().start();
+      this.network = await new Network().start();
 
-      await this._redisContainer(network);
-      await this._postgresContainer(network);
-      const mqttmigrate = await this._migrationContainer(network);
+      await this._redisContainer(this.network);
+      await this._postgresContainer(this.network);
+      const mqttmigrate = await this._migrationContainer(this.network);
       await this._streamLogs(mqttmigrate);
 
-      await this._keycloakContainer(network);
-      await this._deContainer(network);
-      await this._zookeeperContainer(network);
-      await this._kafkaContainer(network);
+      await this._keycloakContainer(this.network);
+      await this._deContainer(this.network);
+      await this._zookeeperContainer(this.network);
+      await this._kafkaContainer(this.network);
       await this._listDockerContainers();
-      const mqtt = await this._mqttContainer(network);
+      const mqtt = await this._mqttContainer(this.network);
       await this._listDockerContainers();
-      const ui = await this._uiContainer(network);
+      const ui = await this._uiContainer(this.network);
       await this._listDockerContainers();
       await halt(20); // allow containers to run 20 seconds before the initial start
 
       this.mqttPort = mqtt.getMappedPort(1882);
+      this.uiPort = ui.getMappedPort(443);
       this.host = process.env.CI_PIPELINE_SOURCE ? 'docker' : 'localhost';
+
       this.url =
         process.env.ISDOCKER === 'true'
-          ? `https://host.docker.internal:${ui.getMappedPort(443)}`
-          : `https://${this.host}:${ui.getMappedPort(443)}`;
+          ? `https://host.docker.internal:${this.uiPort}`
+          : `https://${this.host}:${this.uiPort}`;
 
       await this._streamLogs(mqtt);
     } else {
       this.url = process.env.TEST_URL;
     }
 
-    return changeInitialPassword(this.url).catch((err) => {
+    await changeInitialPassword(this.url).catch((err) => {
       throw new Error(err);
     });
+    return this.network;
   };
 
   tearDown = async function () {
@@ -103,13 +109,6 @@ export class Environment {
     }
   }
 
-  _evalMQTTImageVersion() {
-    const isTagPipeline = process.env.TYPE === 'tag';
-    return isTagPipeline
-      ? process.env.UPSTREAM_REF
-      : process.env.MQTT_REF || 'develop';
-  }
-
   _listDockerContainers = async function () {
     return new Promise((resolve, reject) => {
       exec('docker ps -a', (error, stdout, stderr) => {
@@ -124,7 +123,7 @@ export class Environment {
         const lines = stdout.trim().split('\n');
         const containers = lines.slice(1).map((line) => {
           const parts = line.trim().split(/\s{2,}/);
-          if (parts[5] === 'migration') {
+          if (parts[5] === 'migration' || parts[5] === 'cypress') {
             parts[6] = parts[5];
             parts[5] = 'N/A';
           }
@@ -141,6 +140,13 @@ export class Environment {
     });
   };
 
+  _evalMQTTImageVersion() {
+    const isTagPipeline = process.env.TYPE === 'tag';
+    return isTagPipeline
+      ? process.env.UPSTREAM_REF
+      : process.env.MQTT_REF || 'develop';
+  }
+
   _streamLogs = async function (container) {
     const containerName = container.getName();
     this.writer = fs.createWriteStream(`./reports/${containerName}.log`);
@@ -153,6 +159,14 @@ export class Environment {
         }
       })
       .on('err', (line) => console.error(line));
+  };
+
+  _extractTarStreamToDest = async function (tarStream, dest) {
+    await new Promise((resolve) => {
+      const destination = tar.extract(dest);
+      tarStream.pipe(destination);
+      destination.on('finish', resolve);
+    });
   };
 
   _redisContainer = async function (network) {
@@ -321,6 +335,64 @@ export class Environment {
       .withWaitStrategy(Wait.forLogMessage('start worker process'))
       .withStartupTimeout(startUpTimeOut * 2)
       .start();
+  };
+
+  runCypressContainer = async function (network) {
+    const image = 'almeidh/ide:cypress';
+
+    const cyContainer = await new GenericContainer(image)
+      .withName('cypress')
+      .withNetwork(network)
+      .withNetworkAliases('cypress')
+      .withCopyDirectoriesToContainer([
+        {
+          source: path.join(process.cwd()),
+          target: '/tahoe-tests'
+        }
+      ])
+      .withStartupTimeout(startUpTimeOut * 2)
+      .withCommand(['sleep', 'infinity'])
+      .start();
+
+    await cyContainer.exec(['npm', 'run', 'delete:modules']);
+    log.info(f('Installing Cypress dependencies'));
+    await cyContainer.exec(['npm', 'ci']);
+    log.info(
+      f(
+        'Cypress has started. Tests are executed in the background. Please wait..'
+      )
+    );
+
+    /* eslint-disable no-unused-vars */
+    const { output, exitCode } = await cyContainer.exec([
+      'npm',
+      'run',
+      'test:ui'
+    ]);
+    console.log(output);
+    log.info(f('Getting reports..'));
+
+    const cyStopped = await cyContainer.stop({ remove: false });
+    const tarArchiveStreamScreenshots =
+      await cyStopped.copyArchiveFromContainer(
+        '/tahoe-tests/cypress/screenshots'
+      );
+    const tarArchiveStreamReports = await cyStopped.copyArchiveFromContainer(
+      '/tahoe-tests/reports'
+    );
+    log.info(f('Reports collected. Exracting..'));
+
+    await this._extractTarStreamToDest(
+      tarArchiveStreamScreenshots,
+      path.join(process.cwd(), 'reports', 'cy-dynamic', 'screenshots')
+    );
+    await this._extractTarStreamToDest(
+      tarArchiveStreamReports,
+      path.join(process.cwd(), 'reports', 'cy-dynamic')
+    );
+    log.info(f('Saved'));
+
+    return exitCode;
   };
 
   _zookeeperContainer = async function (network) {

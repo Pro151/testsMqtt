@@ -31,6 +31,39 @@ The solution supports:
 - API, and UI/E2E testing with Cypress
 - Integration tests with Testcontainers and Docker using Mocha
 
+## Git
+
+- `develop` is the main, protected branch
+- When creating branches, always create a new branch from `develop`, https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/branches/new
+- Name your branch to include ticket number related to your task. If you are working on ticket number IDE-9999, your branch name should be IDE-9999-name-of-the-change-being-introduced
+- When making commits, commit message should also include the ticket number
+
+```
+# Example
+$ git checkout develop
+$ git pull
+$ git checkout IDE-9999-name-of-the-change-being-introduced
+# Make some changes
+$ git add .
+$ git commit -m "IDE-9999 Updating README.md + other changes"
+$ git push
+```
+
+### Git - important
+
+- [x] Make sure your feature branch is usually up to date with `develop` branch
+
+```
+# feature branch already checked out - IDE-9999-name-of-the-change-being-introduced
+$ git pull origin develop
+$ git push
+```
+
+- [x] Make sure you commit more often to your feature branch
+- [x] Before creating an MR, review your changes
+- [x] Do not add changes to the MR which are not relevant to the task currently being worked on
+- [x] Make sure that pipelines are green and all jobs have status passed
+
 ### Cypress & Cucumber:
 
 Cypress with Cucumber BDD (Behavior-Driven Development) is an approach to software development that combines the Cypress testing framework with the Cucumber tool for writing and executing automated tests using natural language specifications, facilitating collaboration between stakeholders and development teams by expressing requirements in human-readable scenarios.
@@ -41,9 +74,15 @@ Testcontainers is a Node.js library that provides lightweight, throwaway instanc
 
 ## Getting started
 
-1. For Cypress & Cucumber:
+1. Creating .env files:
 
-- Make sure you create `.env` file in the project root directory. Add environment variables below with the proper values.
+```
+$ cp ./docker/.env-template ./docker/.env
+$ cp ./docker/.env-template ./.env
+```
+
+- Make sure you now have `.env` file in the project root, and the docker directory
+- Append below environment variables to your root `.env` file with the proper values
 
 ```
 # .env
@@ -51,6 +90,7 @@ ENVIRONMENT=<static|dynamic>
 TEST_URL="https://<ip>"
 TEST_USERNAME="<username>"
 TEST_PASSWORD="<password>"
+# CUSTOM_KEYCLOAK_PASSWORD="<keycloak_password_from_secret>" # used only when testing remote static environment
 KAFKA_URL="<hostname>:<port>"
 KAFKA_USERNAME="<username>"
 KAFKA_PASSWORD="<password>"
@@ -69,22 +109,18 @@ NODE_TLS_REJECT_UNAUTHORIZED=0
 }
 ```
 
-2. For Testcontainers:
+2. Testcontainers:
 
-- Make sure you create `.env` file in the project root directory as follows:
-
-```
-$ cp ./docker/.env-template ./.env
-```
+- Testcontainers will read environment variables from the root `.env` file
+- When executing tests with testcontainers, make sure you don't have existing UNS environment deployed in Docker
 
 ## Docker environment
 
 ```
-$ cp ./docker/.env-template ./.env
 $ cd ./docker && docker compose up -d
 ```
 
-## Usage
+## Test usage
 
 Installation and execution:
 
@@ -95,17 +131,19 @@ $ npm ci
 # to run Cypress UI tests only
 $ npm run test:ui
 
-# to run Cypress API tests only
+# to run Cypress API tests only (outdated)
 $ npm run test:api
 
-# to run integration tests with Testcontainers
+# to run integration/api tests with Testcontainers
 $ npm run tc:integration
 
-# to run integration tests with Testcontainers using Docker container
+# to run integration tests with Testcontainers using a Docker container
 $ npm run tc:integration:docker
 ```
 
-### Integration tests with Testcontainers - single run with specific MQTT version
+3. Pipelines and CI
+
+### Integration tests with Testcontainers on a dynamic environment with optional MQTT version
 
 - Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
 - Set the following environment variables and click 'Run pipeline'
@@ -131,6 +169,19 @@ TEST_PASSWORD: '<admin_user_password>'
 CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 ```
 
+### Cypress UI tests on a dynamic environment
+
+- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
+- Set the following environment variables and click 'Run pipeline'
+
+```
+# required
+CYPRESS: 'dynamic'
+# optional
+MQTT_REF: '<version>'
+WEBUI_TAG: '<version>'
+```
+
 ### Cypress UI tests on a static environment
 
 - Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
@@ -138,7 +189,7 @@ CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 
 ```
 # required
-CYPRESS: 'yes'
+CYPRESS: 'static'
 TEST_URL: 'https://<ip>'
 TEST_PASSWORD: '<admin_user_password>'
 CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
@@ -200,6 +251,7 @@ Required environment variables:
 
 ```
 SLACK_WEBHOOK="https://hooks.slack.com/services/xxx/xxx/xxx"
+# optional
 UPSTREAM_MSG=$CI_COMMIT_MESSAGE
 UPSTREAM_COMMIT=$CI_COMMIT_SHA
 UPSTREAM_REF=$CI_BUILD_REF_NAME

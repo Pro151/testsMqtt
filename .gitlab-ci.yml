@@ -3,6 +3,7 @@ image: almeidh/ide:cypress
 stages:
   - code-analysis
   - test
+  - cypress
 
 .runner-tags: &runner-tags
   tags:
@@ -55,7 +56,7 @@ test-base:
   rules:
     - when: never
 
-test-containers-tahoe-tests:
+test-integration-dynamic:
   extends: test-base
   rules:
     - if: $UPSTREAM == "true"
@@ -65,7 +66,7 @@ test-containers-tahoe-tests:
     - if: $RUN == "yes"
       when: always
 
-test-integration-upstream:
+test-integration-upstream-dynamic:
   extends: test-base
   rules:
     - if: $UPSTREAM == "true"
@@ -90,8 +91,45 @@ test-integration-static:
   after_script:
     - node ./lib/slack.js testcontainers-static
 
+test-cypress-dynamic:
+  stage: cypress
+  variables:
+    DOCKER_HOST: 'tcp://docker:2375'
+    DOCKER_TLS_CERTDIR: ''
+    DOCKER_DRIVER: overlay2
+    NODE_TLS_REJECT_UNAUTHORIZED: 0
+    ENVIRONMENT: 'dynamic'
+    TEST_URL: 'https://ui:443'
+    TEST_USERNAME: 'admin'
+    TEST_PASSWORD: $TEST_PASSWORD
+  <<: *runner-tags
+  services:
+    - name: docker:dind
+      command: ['--tls=false']
+  script:
+    - npm run tc:ui
+  artifacts:
+    untracked: false
+    when: on_failure
+    expire_in: '7 days'
+    paths:
+      - reports/cy.custom.json
+      - reports/cy.results.html
+      - cypress/screenshots
+      - reports/cy-dynamic
+  rules:
+    - if: $CYPRESS == "dynamic"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: always
+    - when: never
+  before_script:
+    - cp ./docker/.env-template ./.env
+    - bash ./scripts/append_env.sh
+    - npm ci
+
 test-cypress-static:
-  stage: test
+  stage: cypress
   variables:
     NODE_TLS_REJECT_UNAUTHORIZED: 0
     TEST_URL: $TEST_URL
@@ -110,11 +148,11 @@ test-cypress-static:
       - reports/cy.results.html
       - cypress/screenshots
   rules:
-    - if: $CYPRESS == "yes"
+    - if: $CYPRESS == "static"
       when: always
     - when: never
   before_script:
-    - npm install
+    - npm ci
   after_script:
     - node ./lib/slack.js cypress
 

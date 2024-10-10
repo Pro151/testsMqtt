@@ -11,16 +11,20 @@ services:
       MQTT_WS_SERVER: 'http://tahoe-mqtt:1882'
       RUN_IN_DOCKER_COMPOSE: 'true'
       DE_SERVER: 'http://tahoe-de:8080'
+      KEYCLOAK_PROXY_HOST: 'localhost'
+      KEYCLOAK_PROXY_PORT: '3001'
     networks:
       - custom-tahoe
     ports:
-      - '80:80'
-      - '443:443'
+      - '3000:80'
+      - '3001:443'
     depends_on:
       keycloak:
         condition: service_started
     volumes:
       - './nginx-ssl:/etc/nginx/ssl'
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
 
   tahoe-de:
     container_name: tahoe_de
