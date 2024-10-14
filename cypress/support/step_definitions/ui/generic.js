@@ -54,7 +54,7 @@ When(
     if (x === 'set-wait') {
       t = Cypress.env('waitShort');
     }
-    txt = unwrap(txt); 
+    txt = unwrap(txt);
     page = page.toLowerCase();
     let pg = getFromFactory(page);
     cy.log('Set txt: ' + txt);

@@ -23,7 +23,7 @@ export class Base {
     return cy.get('input[placeholder="Search"]');
   }
 
-  get copyButton(){
+  get copyButton() {
     return cy.xpath("//mat-icon[@aria-label='Copy']");
   }
 

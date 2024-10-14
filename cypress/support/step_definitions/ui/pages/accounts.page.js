@@ -25,16 +25,16 @@ export class AccountsPage extends Base {
   get accountPasswordInput() {
     return cy.get('input[formcontrolname="password"]');
   }
-  
-  get leActivationToken(){
-    return cy.xpath("(//span[@class='mat-mdc-button-touch-target'])[13]");
-}
 
-  get actionThreeDot(){
+  get leActivationToken() {
+    return cy.xpath("(//span[@class='mat-mdc-button-touch-target'])[13]");
+  }
+
+  get actionThreeDot() {
     return cy.xpath("(//span[@class='mat-mdc-focus-indicator'])[15]");
   }
 
-  get regenToken(){
+  get regenToken() {
     return cy.xpath("//span[text()='Re-generate Token']");
   }
 }
