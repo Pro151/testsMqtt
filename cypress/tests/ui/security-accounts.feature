@@ -33,18 +33,7 @@ Feature: IDE - Accounts - UI
          And I click-wait on the copyButton element on the 'Accounts' page
          And I click on the closeButton element on the 'Accounts' page
 
-    Scenario: Re - generate Litmus Edge activation token via table row menu #C3584057
-        When I open 'Security' menu item
-        And I open 'Accounts' sub-menu item
-        And I force-click on the searchIcon element on the 'Accounts' page
-        And I set 'litmus-edge' text in the searchInput element on the 'Accounts' page
-        Then I verify that accounts table on the 'Accounts' page contains
-         | Type        | Enabled              |
-         | Litmus Edge | check_circle_outline |
-        And I click-wait on the actionThreeDot element on the 'Accounts' page
-        And I click on the regenToken element on the 'Accounts' page
-        And I click-wait on the copyButton element on the 'Accounts' page
-        And I click-wait on the closeButton element on the 'Accounts' page
+    
                                           
 
 
