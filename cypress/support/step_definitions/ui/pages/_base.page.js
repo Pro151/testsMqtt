@@ -23,6 +23,10 @@ export class Base {
     return cy.get('input[placeholder="Search"]');
   }
 
+  get copyButton(){
+    return cy.xpath("//mat-icon[@aria-label='Copy']");
+  }
+
   selectTab(tabName) {
     cy.get("div[role='tab']").each(($el) => {
       if ($el.text() === tabName) {
