@@ -26,6 +26,9 @@ export class Base {
   get copyButton() {
     return cy.xpath("//mat-icon[@aria-label='Copy']");
   }
+  /*get copyButtonCss(){
+    return cy.get('mat-icon[aria-label="Copy"]');
+  }*/
 
   selectTab(tabName) {
     cy.get("div[role='tab']").each(($el) => {
