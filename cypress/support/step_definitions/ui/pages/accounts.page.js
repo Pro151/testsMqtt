@@ -28,15 +28,14 @@ export class AccountsPage extends Base {
 
   /*get leActivationToken() {
     return cy.xpath("(//span[@class='mat-mdc-button-touch-target'])[13]");
-  }  
+  }
     get actionThreeDot() {
     return cy.xpath("(//span[@class='mat-mdc-focus-indicator'])[15]");
   }*/
 
-  get leActivationToken(){
-    return cy.get('button:nth-of-type(3) > .mat-mdc-button-touch-target')
+  get leActivationToken() {
+    return cy.get('button:nth-of-type(3) > .mat-mdc-button-touch-target');
   }
-
 
   get actionThreeDot() {
     return cy.get('tr:nth-of-type(1) .mat-mdc-focus-indicator');
