@@ -156,7 +156,7 @@ MQTT_REF: '<version>'
 WEBUI_TAG: '<version>'
 ```
 
-### Integration tests with Testcontainers on a static environment
+### Integration tests on a static environment
 
 - Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
 - Set the following environment variables and click 'Run pipeline'
@@ -169,7 +169,21 @@ TEST_PASSWORD: '<admin_user_password>'
 CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 ```
 
-### Cypress UI tests on a dynamic environment
+### LE - UNS integration tests on a static environment
+
+- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
+- Set the following environment variables and click 'Run pipeline'
+
+```
+# required
+ENVIRONMENT: 'integration'
+TEST_URL: 'https://<ip>'
+LE_TEST_URL: 'https://<ip>'
+TEST_PASSWORD: '<admin_user_password>'
+CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
+```
+
+### Cypress UI tests with Testcontainers on a dynamic environment
 
 - Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
 - Set the following environment variables and click 'Run pipeline'

@@ -25,6 +25,7 @@
     "tc:debug": "npx mocha ./tests/integration --grep @debug --require dotenv/config --timeout 300000 -R mocha-multi --reporter-options spec=-,json=reports/debug.json",
     "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 300000",
     "tc:integration": "npx mocha ./tests/integration/testcontainers.test.js --require dotenv/config --timeout 600000 --slow 10000 -R mocha-multi --reporter-options spec=-,json=reports/results.json,xunit=reports/results.xml",
+    "le:integration": "npx mocha ./tests/integration/le.spec.test.js --require dotenv/config --timeout 600000 --slow 10000 -R mocha-multi --reporter-options spec=-,json=reports/results.json,xunit=reports/results.xml",
     "tc:integration:docker": "docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide:cypress npm run tc:integration",
     "tc:ui:docker": "docker run --name cypress --rm -it -v .:/tahoe-tests almeidh/ide:cypress /bin/bash",
     "docker:build:deps": "npm run delete:modules && npm run delete:zipped && docker run --rm --name build-deps -v /var/run/docker.sock:/var/run/docker.sock -v .:/tahoe-tests -it almeidh/ide:cypress npm ci && npm run zip && npm run delete:modules"
