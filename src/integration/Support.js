@@ -9,7 +9,8 @@ export const Component = {
   DASHBOARD: 'dashboard',
   INTEGRATIONS: 'integrations-kafka',
   TOOLS: 'tools-mqtt-client',
-  UNS: 'uns'
+  UNS: 'uns',
+  LE: 'le'
 };
 
 export const TopicPermisions = {

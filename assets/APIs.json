@@ -54,5 +54,14 @@
             "NamespaceUpdateRules": "mutation NamespaceUpdateRules($input: NamespaceUpdateClassConfigInput!) {\n  namespaceUpdateClassConfig(input: $input) {\n    classes {\n      name\n      items\n      maxItems\n      __typename\n    }\n    __typename\n  }\n}",
             "TopicRemove": "mutation TopicRemove($input: TopicRemoveInput!) { topicRemove(input: $input) { topics { path __typename } __typename }}"
         }
+    },
+    "le": {
+        "query": {
+            "ListInstances": "query ListInstances($input: ListInstancesRequest!) { ListInstances(input: $input) { InstanceID ProviderID Config Enabled ErrorLogging TagSyncEnabled System Online Status SizeOnDisk ErrCode ErrMsg __typename }}"
+        },
+        "mutation": {
+            "CreateInstance": "mutation CreateInstance($input: CreateInstanceRequest!) { CreateInstance(input: $input) { InstanceID ProviderID Config Enabled ErrorLogging TagSyncEnabled System Online Status SizeOnDisk ErrCode ErrMsg __typename }}",
+            "UpdateInstance": "mutation UpdateInstance($input: UpdateInstanceRequest!) { UpdateInstance(input: $input) { InstanceID ProviderID Config Enabled ErrorLogging TagSyncEnabled System Online Status SizeOnDisk ErrCode ErrMsg __typename }}"
+        }
     }
 }

@@ -91,6 +91,24 @@ test-integration-static:
   after_script:
     - node ./lib/slack.js testcontainers-static
 
+test-le-integration-static:
+  extends: test-base
+  variables:
+    NODE_TLS_REJECT_UNAUTHORIZED: 0
+    TEST_URL: $TEST_URL
+    LE_TEST_URL: $LE_TEST_URL
+    TEST_USERNAME: 'admin'
+    TEST_PASSWORD: $TEST_PASSWORD
+    CUSTOM_KEYCLOAK_PASSWORD: $CUSTOM_KEYCLOAK_PASSWORD
+  rules:
+    - if: $ENVIRONMENT == "integration"
+      when: always
+    - when: never
+  before_script:
+    - npm run unzip
+  script:
+    - npm run le:integration
+
 test-cypress-dynamic:
   stage: cypress
   variables:
