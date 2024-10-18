@@ -14,5 +14,6 @@ Given(/^I log in via API$/, () => {
     client_id: rq.body.client_id,
     redirect_uri: rq.url + '/'
   });
+  cy.wait(Cypress.env('wait2'));
 });
 //#endregion
