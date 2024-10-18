@@ -10,6 +10,10 @@ export class MQTTPage extends Base {
   //#endregion
 
   //#region Clients
+  get title() {
+    return cy.xpath('//loop-header-switcher//span[.="Clients"]');
+  }
+
   get clients() {
     return new Table('table[role="table"]');
   }

@@ -1,6 +1,6 @@
 import { Then } from '@badeball/cypress-cucumber-preprocessor';
 import { getFromFactory } from './ui/pages/construct/ide.factory';
-import { unwrapTable } from '../../../common/helper';
+import { unwrap, unwrapTable } from '../../../common/helper';
 import _ from 'underscore';
 
 //#region Table
@@ -72,6 +72,7 @@ Then(
   /^I check that (.*) element with '(.*)' text is (displayed|not displayed) on the '(.*)' page$/,
   (el, txt, c, page) => {
     let pg = getFromFactory(page);
+    txt = unwrap(txt);
     if (c === 'displayed') {
       pg[el].contains(txt).should('exist');
     } else if (c === 'not displayed') {
