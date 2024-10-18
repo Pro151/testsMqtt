@@ -24,14 +24,14 @@ Feature: IDE - Accounts - UI
         Then I verify that accounts table on the 'Accounts' page contains
         | Account Name         | Rules | Enabled              |
         | account[acc_randint] |       | check_circle_outline |
-        And I reload the current page
+        
     
     Scenario: Create Litmus Edge activation token #C3584056
          When I open 'Security' menu item
          And I open 'Accounts' sub-menu item
          And I click-wait on the leActivationToken element on the 'Accounts' page
          And I click-wait on the copyButton element on the 'Accounts' page
-         And I click on the closeButton element on the 'Accounts' page
+         Then I click on the closeButton element on the 'Accounts' page
 
     
                                           
