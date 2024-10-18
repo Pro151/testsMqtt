@@ -5,6 +5,10 @@ export class LoginPage extends Base {
     return cy.get('div[class="login-pf-page"]');
   }
 
+  get title() {
+    return cy.get('#kc-page-title');
+  }
+
   get usernameInput() {
     return cy.get('input[placeholder="Enter username or email"]');
   }

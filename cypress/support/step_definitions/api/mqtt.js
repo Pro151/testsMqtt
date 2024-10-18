@@ -3,10 +3,10 @@ import { Given, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { getValue, unwrap, getStack } from '../../../../common/helper';
 import { publishToMQTT, subscribeToMQTT } from './handlers/mqHandler';
 
-const brokerUrl = `ws://${Cypress.env('TEST_URL').replace(
-  'https://',
-  ''
-)}:1882`;
+const brokerUrl =
+  Cypress.env('ENVIRONMENT') === 'static'
+    ? `ws://${Cypress.env('TEST_URL').replace('https://', '')}:1882`
+    : `ws://mqtt:1882`;
 
 Then(
   /^I (connect|disconnect) (to|from) the UNS using '(.*)' account$/,
@@ -24,6 +24,7 @@ Then(
     } else {
       cy.task('MQTTDisconnect', { a: acc });
     }
+    cy.wait(Cypress.env('wait2'));
   }
 );
 

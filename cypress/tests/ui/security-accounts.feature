@@ -4,10 +4,12 @@ Feature: IDE - Accounts - UI
 
     Background: Navigate to IDE
         Given I visit IDE 'dashboard' url
+        And I check that title element with 'Log In' text is displayed on the 'Login' page
         And I log in via API
         Then I reload the current page
 
     Scenario: Create an account #C3584049
+        Given I check that title element with 'Dashboard' text is displayed on the 'Dashboard' page
         When I open 'Security' menu item
         And I open 'Accounts' sub-menu item
         And I click on the addAccountIcon element on the 'Accounts' page

@@ -14,6 +14,7 @@ Given(/^I wait (.*) second-s$/, (sec) => {
 
 When('I reload the current page', () => {
   cy.log('Refreshing browser ..');
+  cy.wait(Cypress.env('wait1'));
   cy.reload();
 });
 

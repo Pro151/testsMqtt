@@ -8,11 +8,22 @@ let headers = {
   Authorization: ''
 };
 
-export async function runQuery(url, tkn, cmp, method, action, input = {}) {
+export async function runQuery(
+  url,
+  tkn,
+  cmp,
+  method,
+  action,
+  input = {},
+  le = false
+) {
   const q = APIs[cmp][method][action];
   headers['Authorization'] = `Bearer ${tkn}`;
 
-  url = `${url}/mqtt/gql`;
+  if (!le) {
+    url = `${url}/mqtt/gql`;
+  }
+
   return axios.post(
     url,
     {
