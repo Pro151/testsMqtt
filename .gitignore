@@ -5,6 +5,7 @@ node_modules
 
 # === Specific Rules ===
 videos
+screenshots
 cy-dynamic
 downloads.htm
 debug.feature
