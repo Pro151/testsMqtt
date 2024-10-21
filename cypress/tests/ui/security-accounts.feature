@@ -32,8 +32,9 @@ Feature: IDE - Accounts - UI
          When I open 'Security' menu item
          And I open 'Accounts' sub-menu item
          And I click-wait on the leActivationToken element on the 'Accounts' page
+         Then I check that activationToken element with 'Activation Token' text is displayed on the 'Accounts' page
          And I click-wait on the copyButton element on the 'Accounts' page
-         Then I click on the closeButton element on the 'Accounts' page
+         And I click on the closeButton element on the 'Accounts' page
 
     
                                           
