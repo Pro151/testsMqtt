@@ -25,4 +25,12 @@ export class AccountsPage extends Base {
   get accountPasswordInput() {
     return cy.get('input[formcontrolname="password"]');
   }
+
+  get leActivationToken() {
+    return cy.xpath('//mat-icon[.="vpn_key"]/ancestor::button');
+  }
+
+  get generatedToken() {
+    return cy.xpath("//input[@readonly='true']");
+  }
 }
