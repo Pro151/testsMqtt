@@ -18,7 +18,7 @@ Feature: IDE - Dashboard - UI
         And I give 'Subscribe' permissions on '#' topic for 'acc1[acc1_randint]' account
         Then I run 'accountCreate' mutation with username 'acc2{acc2_randint}'
         And I give 'Subscribe' permissions on '#' topic for 'acc2[acc2_randint]' account
-        And I wait 5 second-s
+        And I wait 2 second-s
         Then I connect to the UNS using 'acc1[acc1_randint]' account
         And I connect to the UNS using 'acc2[acc2_randint]' account
 
