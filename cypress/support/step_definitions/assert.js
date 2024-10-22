@@ -81,6 +81,29 @@ Then(
   }
 );
 
+Then(
+  /^I check that (.*) element value (contains|does not contain) '(.*)' text on the '(.*)' page$/,
+  (el, c, txt, page) => {
+    let pg = getFromFactory(page);
+    txt = unwrap(txt);
+    if (c === 'contains') {
+      pg[el].invoke('val').then((txtVal) => {
+        expect(
+          txtVal.includes(txt),
+          `Element value does not include substring '${txt}'`
+        ).to.equal(true);
+      });
+    } else if (c === 'does not contain') {
+      pg[el].invoke('val').then((txtVal) => {
+        expect(
+          txtVal.includes(txt),
+          `Element value does include substring '${txt}'`
+        ).to.equal(false);
+      });
+    }
+  }
+);
+
 Then(/^I fail this test case$/, () =>
   assert(true === false, 'Test case failed on purpose')
 );

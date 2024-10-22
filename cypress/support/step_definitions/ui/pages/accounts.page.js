@@ -30,12 +30,7 @@ export class AccountsPage extends Base {
     return cy.xpath('//mat-icon[.="vpn_key"]/ancestor::button');
   }
 
-  get activationToken(){
-    return cy.xpath("//label/mat-label[text()='Activation Token']");
-  }
-
-  get generatedToken(){
+  get generatedToken() {
     return cy.xpath("//input[@readonly='true']");
   }
-
 }
