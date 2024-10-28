@@ -12,18 +12,34 @@ export default function () {
     expect(res.status).to.equal(200);
   });
 
-  it('Should get client details #C3744646', async function () {
+  it('Check for the client details and status (Connected/Disconnected) #C3744646', async function () {
     const token = await authenticate(this.url);
     const handler = new Broker(this.url, token);
     const res = await handler.getClients();
     expect(res.status).to.equal(200);
-
-    const client = handler.getClient(res, this.clientUsername);
+    let client = handler.getClient(res, this.clientUsername);
     expect(client).to.have.property('id');
     expect(client.id).to.equal(this.clientUsername);
     expect(client).to.have.property('connected');
+    expect(client).to.have.property('connected').that.is.a('boolean');
+    expect(client.connected).to.equal(true);
     expect(client).to.have.property('lastSeen');
     expect(client).to.have.property('account');
+    expect(client.account).to.have.property('id');
+    expect(client.account).to.have.property('username');
+    expect(client.account).to.have.property('acType');
+    expect(client.account).to.have.property('enabled');
+    expect(client.account).to.have.property('__typename');
+
+    await this.mqttClient.end();
+    await handler.wait(5);
+
+    const res2 = await handler.getClients();
+    expect(res2.status).to.equal(200);
+    client = handler.getClient(res2, this.clientUsername);
+    expect(client.id).to.equal(this.clientUsername);
+    expect(client).to.have.property('connected');
+    expect(client.connected).to.equal(false);
   });
 
   it('Should get server info #C3744647', async function () {
