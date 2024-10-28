@@ -112,4 +112,25 @@ export default function () {
     expect(res.status).to.equal(200);
     expect(res.data.data.createToken).to.have.property('token');
   });
+
+  it('Should not create a duplicate account #C3997980', async function () {
+    const username = unwrap('user{create_randint}');
+    const token = await authenticate(this.url);
+    const handler = new Account(this.url, token);
+    const res1 = await handler.createAccount(username);
+    expect(res1.status).to.equal(200);
+    const res2 = await handler.createAccount(username);
+    expect(res2.status).to.equal(200);
+    expect(res2.data).to.deep.include({
+      errors: [
+        {
+          message: 'masked error',
+          path: ['accountCreate']
+        }
+      ],
+      data: {
+        accountCreate: null
+      }
+    });
+  });
 }

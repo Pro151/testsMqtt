@@ -61,7 +61,7 @@ if (args[0] === '--projectRoot') {
     let counter = 0;
 
     c.on('connect', function () {
-      console.log('Connected to MQTT Broker');
+      console.log(`Client ${options.clientId} connected to MQTT Broker`);
       subscribeTo(c, t);
       // publishMsg(c, t, 1);
     });
