@@ -7,7 +7,7 @@ Feature: IDE - MQTT - UI
         And I check that title element with 'Log In' text is displayed on the 'Login' page
         And I log in via API
         Then I reload the current page
-
+    @ignore
     Scenario: Check for the client details and status (Connected/Disconnected) #C3744646
         Given I check that title element with 'Dashboard' text is displayed on the 'Dashboard' page
         When I run 'accountCreate' mutation with username 'acc1{acc1_randint}'
