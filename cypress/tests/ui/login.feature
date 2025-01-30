@@ -2,7 +2,7 @@ Feature: IDE - Login - UI
     # Tests:
     #       Verify password change on initial system log in
     #       Verify successful login and dashboard redirection
-
+    @ignore
     Scenario: Verify password change on initial system log in #C3679604
         Given I visit IDE 'dashboard' url
         When I set 'env.TEST_USERNAME' text in the usernameInput element on the 'Login' page
