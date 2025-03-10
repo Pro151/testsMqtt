@@ -202,3 +202,15 @@ test-stresser-static:
     expire_in: '7 days'
     paths:
       - reports/stress.log
+new-relic-exporter:
+  stage: .post
+  inherit:
+    variables: true
+  variables:
+    CI_PARENT_PIPELINE: $CI_PIPELINE_ID
+  trigger:
+    include:
+      - project: 'loop-edge/loopedge-ci'
+        file: '/templates/.gitlab-ci-template-new-relic-exporter.yml'
+        ref: stable
+  when: always
