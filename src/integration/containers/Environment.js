@@ -231,7 +231,7 @@ export class Environment {
       .withNetworkAliases('migration')
       .withCommand(['admin', 'migrate', 'up'])
       .withEnvironment({ DB_URL: connection })
-      .withEnvironment({REDIS_ADDR: 'redis:6379'})
+      .withEnvironment({ REDIS_ADDR: 'redis:6379' })
       .withStartupTimeout(startUpTimeOut)
       .start();
   };

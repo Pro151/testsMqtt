@@ -1,10 +1,10 @@
 export class Base {
   get saveButton() {
-    return cy.xpath('//span[text()="Save"]/ancestor::button');
+    return cy.xpath('//span[normalize-space(text())="Save"]/ancestor::button');
   }
 
   get closeButton() {
-    return cy.xpath('//span[text()="Close"]/ancestor::button');
+    return cy.xpath('//span[normalize-space(text())="Close"]/ancestor::button');
   }
 
   get addButton() {

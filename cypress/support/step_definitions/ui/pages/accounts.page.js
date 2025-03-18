@@ -33,4 +33,62 @@ export class AccountsPage extends Base {
   get generatedToken() {
     return cy.xpath("//input[@readonly='true']");
   }
+
+  get desableButtonTableRow() {
+    return cy.xpath("//span[normalize-space(text())='Disable']");
+  }
+
+  get enableButtonTableRow() {
+    return cy.xpath("//span[normalize-space(text())='Enable']");
+  }
+
+  get resetPasswordTablerow() {
+    return cy.xpath("//span[normalize-space(text())='Reset Password']");
+  }
+
+  get resetConfirmation() {
+    return cy.xpath("//span[normalize-space(text())='Yes, reset']");
+  }
+
+  get editAccount() {
+    return cy.xpath("//span[normalize-space(text())='Edit Account']");
+  }
+
+  get removeAccTableRow() {
+    return cy.xpath("//span[normalize-space(text())='Remove']");
+  }
+
+  get removeAccConfirmation() {
+    return cy.xpath("//span[normalize-space(text())='Yes, remove it']");
+  }
+
+  get disableAccountAccDetail() {
+    return cy.xpath(
+      "//span[contains(normalize-space(text()),'Disable account')]"
+    );
+  }
+
+  get deleteAcccountAccDetails() {
+    return cy.xpath(
+      "//span[contains(normalize-space(text()),'Delete Account')]"
+    );
+  }
+
+  get resetPasswordAccDetails() {
+    return cy.xpath(
+      "//span[contains(normalize-space(text()),'Reset password')]"
+    );
+  }
+
+  actionMenu(accname) {
+    return cy.xpath(
+      `//a[normalize-space(.)="${accname}"]/ancestor::td/../td//button[.="more_vert"]`
+    );
+  }
+
+  accDetailsLink(name) {
+    return cy.xpath(
+      `//a[contains(@class, "mat-mdc-tooltip-trigger") and normalize-space(.)="${name}"]`
+    );
+  }
 }
