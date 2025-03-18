@@ -50,3 +50,13 @@ Then(
     });
   }
 );
+
+When(/^I open '(.*)' account details in the '(.*)' page$/, (name, page) => {
+  name = unwrap(name);
+  let pg = getFromFactory(page);
+  return pg
+    .accDetailsLink(name)
+    .should('be.visible')
+    .click()
+    .wait(Cypress.env('wait1'));
+});

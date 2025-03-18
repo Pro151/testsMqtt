@@ -69,12 +69,6 @@ When(/^I select '(.*)' tab on the '(.*)' page$/, (tab, page) => {
   return pg.selectTab(tab);
 });
 
-When(/^I open options for table item '(.*)' in the '(.*)' page$/, (n, page) => {
-  n = unwrap(n);
-  let pg = getFromFactory(page);
-  return pg.selectOptions(n).click({ force: true }).wait(Cypress.env('wait1'));
-});
-
 When(
   /^I (enable|disable) (.*) switch in the '(.*)' page$/,
   (action, el, page) => {
@@ -107,5 +101,19 @@ Then(
     } else if (c === 'not displayed') {
       pg[el].contains(replace(txt)).should('not.exist');
     }
+  }
+);
+
+When(
+  /^I click on '(.*)' actionMenu button in the '(.*)' page$/,
+  (accname, page) => {
+    accname = unwrap(accname);
+    let pg = getFromFactory(page);
+    cy.log('Clicking action menu for: ' + accname);
+    return pg
+      .actionMenu(accname)
+      .should('be.visible')
+      .click()
+      .wait(Cypress.env('wait1'));
   }
 );

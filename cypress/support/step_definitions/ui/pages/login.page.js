@@ -10,7 +10,7 @@ export class LoginPage extends Base {
   }
 
   get usernameInput() {
-    return cy.get('input[placeholder="Enter username or email"]');
+    return cy.get('input[placeholder="Enter your Username or Email"]');
   }
 
   get changePwMessage() {
@@ -26,7 +26,7 @@ export class LoginPage extends Base {
   }
 
   get passwordInput() {
-    return cy.get('input[placeholder="Enter password"]');
+    return cy.get('input[placeholder="Enter your Password"]');
   }
 
   get logInButton() {
