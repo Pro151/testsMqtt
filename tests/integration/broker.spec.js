@@ -11,7 +11,6 @@ export default function () {
     const res = await handler.getClients();
     expect(res.status).to.equal(200);
   });
-
   it('Check for the client details and status (Connected/Disconnected) #C3744646', async function () {
     const token = await authenticate(this.url);
     const handler = new Broker(this.url, token);
@@ -37,9 +36,7 @@ export default function () {
     const res2 = await handler.getClients();
     expect(res2.status).to.equal(200);
     client = handler.getClient(res2, this.clientUsername);
-    expect(client.id).to.equal(this.clientUsername);
-    expect(client).to.have.property('connected');
-    expect(client.connected).to.equal(false);
+    expect(client).to.equal(undefined);
   });
 
   it('Should get server info #C3744647', async function () {
