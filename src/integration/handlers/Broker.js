@@ -11,7 +11,7 @@ export class Broker {
   }
 
   getClient(response, username) {
-    let _client;
+    let _client = undefined;
     const foundClient = _.where(response.data.data.clients, { id: username });
     if (foundClient) {
       _client = foundClient[0];
