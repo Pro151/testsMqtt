@@ -7,7 +7,6 @@ const rl = createInterface({
   input: process.stdin,
   output: process.stdout
 });
-
 // Function to prompt user for input
 const prompt = async (question) => await rl.question(question);
 
