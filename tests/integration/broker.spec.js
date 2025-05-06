@@ -39,7 +39,6 @@ export default function () {
     expect(client.id).to.equal(this.clientUsername);
     expect(client).to.have.property('connected');
     expect(client.connected).to.equal(false);
-
   });
 
   it('Should get server info #C3744647', async function () {
