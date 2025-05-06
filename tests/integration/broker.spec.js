@@ -36,7 +36,10 @@ export default function () {
     const res2 = await handler.getClients();
     expect(res2.status).to.equal(200);
     client = handler.getClient(res2, this.clientUsername);
-    expect(client).to.equal(undefined);
+    expect(client.id).to.equal(this.clientUsername);
+    expect(client).to.have.property('connected');
+    expect(client.connected).to.equal(false);
+
   });
 
   it('Should get server info #C3744647', async function () {
