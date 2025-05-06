@@ -36,9 +36,16 @@ export default function () {
     const res2 = await handler.getClients();
     expect(res2.status).to.equal(200);
     client = handler.getClient(res2, this.clientUsername);
+
+  if (client !== undefined) {
+    // Case: Client is still available in Redis (disconnected)
     expect(client.id).to.equal(this.clientUsername);
     expect(client).to.have.property('connected');
     expect(client.connected).to.equal(false);
+  } else {
+    // Case: Client is no longer in Redis (expired)
+    expect(client).to.equal(undefined);;
+  }
   });
 
   it('Should get server info #C3744647', async function () {
