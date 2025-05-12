@@ -1,30 +1,21 @@
 /* eslint-disable no-console */
-/* eslint-disable no-console */
 import mqtt from 'mqtt';
 import { createInterface } from 'readline/promises';
 import { v4 as uuidv4 } from 'uuid';
 
-// Create readline interface for user input
 const rl = createInterface({
   input: process.stdin,
   output: process.stdout
 });
 
-// Helper function to prompt user input
 const prompt = async (question) => await rl.question(question);
-
-// Delay function for asynchronous waits
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Global maps to track messages sent and received per client
-const publisherMessageLog = new Map(); // { clientName: Set<messageId> }
-const subscriberMessageLog = new Map(); // { clientName: Set<messageId> }
+const publisherMessageLog = new Map();
+const subscriberMessageLog = new Map();
 
-// Function to set up an MQTT client
 const setupClient = (clientName, config, isSubscriber = false, persistent = false) => {
-  const clientId = persistent
-    ? `PersistentClient_${uuidv4()}`
-    : `${clientName}_${uuidv4()}`;
+  const clientId = persistent ? `PersistentClient_${uuidv4()}` : `${clientName}_${uuidv4()}`;
   const options = {
     clientId,
     protocolVersion: 4,
@@ -33,20 +24,16 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
     clean: !persistent
   };
 
-  // Add credentials if provided
   if (config.username) {
     options.username = config.username;
     options.password = config.password;
   }
 
-  // Connect to the MQTT broker
   const client = mqtt.connect(`mqtt://${config.broker}:${config.port}`, options);
 
-  // Handle connection event
   client.on('connect', () => {
     console.log(`${clientName} connected to broker`);
     if (isSubscriber) {
-      // Subscribe to the specified topic
       client.subscribe(config.topic, { qos: config.qos }, (err, granted) => {
         if (err) {
           console.error(`${clientName} subscription error: ${err.message}`);
@@ -55,9 +42,7 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
         }
         const grantedQoS = granted[0].qos;
         if (grantedQoS > 2) {
-          console.error(
-            `${clientName} subscription failed: Broker returned invalid QoS ${grantedQoS} for topic ${config.topic}`
-          );
+          console.error(`${clientName} subscription failed: Broker returned invalid QoS`);
           client.end();
           process.exit(1);
         }
@@ -66,7 +51,6 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
     }
   });
 
-  // Handle incoming messages
   client.on('message', (topic, message) => {
     const messageStr = message.toString();
     const messageId = messageStr.split(' (ID: ')[1]?.split(')')[0];
@@ -75,31 +59,17 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
         subscriberMessageLog.set(clientName, new Set());
       }
       subscriberMessageLog.get(clientName).add(messageId);
-      console.log(
-        `${clientName} received: ${messageStr} on topic ${topic} at ${new Date().toISOString()}`
-      );
+      console.log(`${clientName} received: ${messageStr} on topic ${topic} at ${new Date().toISOString()}`);
     }
   });
 
-  // Handle errors
-  client.on('error', (err) => {
-    console.error(`${clientName} error: ${err.message}`);
-  });
-
-  // Handle connection close
-  client.on('close', () => {
-    console.log(`${clientName} connection closed`);
-  });
-
-  // Handle offline event
-  client.on('offline', () => {
-    console.log(`${clientName} went offline`);
-  });
+  client.on('error', (err) => console.error(`${clientName} error: ${err.message}`));
+  client.on('close', () => console.log(`${clientName} connection closed`));
+  client.on('offline', () => console.log(`${clientName} went offline`));
 
   return client;
 };
 
-// Function to wait for client connection with timeout
 const waitForConnection = (client, clientName, timeout = 5000) => {
   return new Promise((resolve, reject) => {
     const timeoutId = setTimeout(() => {
@@ -118,13 +88,12 @@ const waitForConnection = (client, clientName, timeout = 5000) => {
   });
 };
 
-// Function to get user input for test configuration
 const getUserInput = async () => {
   const config = {};
   config.broker = await prompt('Enter MQTT broker address (e.g., localhost): ');
   config.port = await prompt('Enter MQTT broker port (e.g., 1883): ');
   config.topic = await prompt('Enter topic for messaging (e.g., test/topic): ');
-  config.qos = await prompt('Enter QoS level (0, 1, or 2, recommended: 1): ');
+  config.qos = await prompt('Enter QoS level (0, 1, or 2): ');
   config.numPublishers = await prompt('Enter number of publishers: ');
   config.numSubscribers = await prompt('Enter number of subscribers: ');
   config.testDuration = await prompt('Enter test duration in seconds: ');
@@ -145,7 +114,6 @@ const getUserInput = async () => {
   };
 };
 
-// Function to set up multiple clients (publishers or subscribers)
 const setupMultipleClients = async (count, type, config, persistent = false) => {
   const clients = [];
   for (let i = 0; i < count; i++) {
@@ -157,7 +125,6 @@ const setupMultipleClients = async (count, type, config, persistent = false) => 
   return clients;
 };
 
-// Function to run the publishing loop for a given duration
 const runPublishLoop = async (client, clientName, config, durationMs) => {
   const startTime = Date.now();
   const log = new Set();
@@ -180,91 +147,55 @@ const runPublishLoop = async (client, clientName, config, durationMs) => {
         }
       });
     });
-    await delay(100); // Optional delay between messages
+    await delay(100);
   }
 };
 
-// Main test function
 const main = async () => {
   try {
     const config = await getUserInput();
     rl.close();
 
-    // Validate inputs
-    if (![0, 1, 2].includes(config.qos)) {
-      throw new Error(`Invalid QoS level: ${config.qos}. Must be 0, 1, or 2.`);
-    }
-    if (!config.topic || config.topic.trim() === '') {
-      throw new Error('Topic cannot be empty.');
-    }
-    if (config.numPublishers <= 0) {
-      throw new Error('Number of publishers must be greater than 0.');
-    }
-    if (config.numSubscribers <= 0) {
-      throw new Error('Number of subscribers must be greater than 0.');
-    }
-    if (config.testDuration <= 0) {
-      throw new Error('Test duration must be greater than 0.');
-    }
+    if (![0, 1, 2].includes(config.qos)) throw new Error(`Invalid QoS level: ${config.qos}`);
+    if (!config.topic) throw new Error('Topic cannot be empty.');
+    if (config.numPublishers <= 0) throw new Error('Number of publishers must be > 0.');
+    if (config.numSubscribers <= 0) throw new Error('Number of subscribers must be > 0.');
+    if (config.testDuration <= 0) throw new Error('Test duration must be > 0.');
 
-    // Set up subscribers
-    const subscribers = await setupMultipleClients(
-      config.numSubscribers,
-      'Subscriber',
-      config,
-      true // Persistent session
-    );
+    const subscribers = await setupMultipleClients(config.numSubscribers, 'Subscriber', config, true);
+    const publishers = await setupMultipleClients(config.numPublishers, 'Publisher', config);
 
-    // Set up publishers
-    const publishers = await setupMultipleClients(
-      config.numPublishers,
-      'Publisher',
-      config
-    );
-
-    // Start publishing messages
     console.log('Starting message publishing...');
     const publishPromises = publishers.map(({ client, clientName }) =>
       runPublishLoop(client, clientName, config, config.testDuration * 1000)
     );
 
-    // Wait for publishing to complete
     await Promise.all(publishPromises);
 
-    // Wait for a short period to allow message delivery
     console.log('Waiting for message delivery...');
     await delay(5000);
 
     // Validate message delivery
     console.log('Validating message delivery...');
     for (const [publisherName, sentMsgs] of publisherMessageLog.entries()) {
-      let totalReceived = 0;
-      for (const [receivedMsgs] of subscriberMessageLog.entries()) {
+      const expectedPerMessage = config.numSubscribers;
+      const expectedTotal = sentMsgs.size * expectedPerMessage;
+    
+      let actualTotal = 0;
+      for (const [, receivedMsgs] of subscriberMessageLog.entries()) {
         const receivedCount = [...sentMsgs].filter((id) => receivedMsgs.has(id)).length;
-        totalReceived += receivedCount;
-        //const subscriberName = 'sub-1';
-
+        actualTotal += receivedCount;
       }
 
-      if (config.qos === 2) {
-        console.log(`${publisherName}: QoS2 => Sent: ${sentMsgs.size}, Received: ${totalReceived}`);
-        if (totalReceived !== sentMsgs.size) {
-          console.log(`QoS2 FAILED for ${publisherName}`);
-        } else {
-          console.log(`QoS2 PASSED for ${publisherName}`);
-        }
-      } else if (config.qos === 1) {
-        console.log(`${publisherName}: QoS1 => Sent: ${sentMsgs.size}, Received: ${totalReceived}`);
-        if (totalReceived < sentMsgs.size) {
-          console.log(`QoS1 FAILED for ${publisherName}`);
-        } else {
-          console.log(`QoS1 PASSED for ${publisherName}`);
-        }
-      } else {
-        console.log(`${publisherName}: QoS0 => Sent: ${sentMsgs.size}, Received: ${totalReceived}`);
-        console.log('QoS0 does not guarantee message delivery.');
-      }
+    console.log(`${publisherName}: Sent = ${sentMsgs.size}, Expected Receives = ${expectedTotal}, Actual Receives = ${actualTotal}`);
+    if (config.qos === 2) {
+      console.log(actualTotal === expectedTotal ? `QoS2 PASSED for ${publisherName}` : `QoS2 FAILED for ${publisherName}`);
+    } else if (config.qos === 1) {
+      console.log(actualTotal < expectedTotal ? `QoS1 FAILED for ${publisherName}` : `QoS1 PASSED for ${publisherName}`);
+    } else {
+      console.log('QoS0 does not guarantee message delivery.');
     }
+  }
 
     // Cleanup
     console.log('Cleaning up...');
@@ -277,7 +208,6 @@ const main = async () => {
   }
 };
 
-// Run the test
 main().catch((err) => {
   console.error(`Unexpected error: ${err.message}`);
   process.exit(1);
