@@ -14,8 +14,15 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const publisherMessageLog = new Map();
 const subscriberMessageLog = new Map();
 
-const setupClient = (clientName, config, isSubscriber = false, persistent = false) => {
-  const clientId = persistent ? `PersistentClient_${uuidv4()}` : `${clientName}_${uuidv4()}`;
+const setupClient = (
+  clientName,
+  config,
+  isSubscriber = false,
+  persistent = false
+) => {
+  const clientId = persistent
+    ? `PersistentClient_${uuidv4()}`
+    : `${clientName}_${uuidv4()}`;
   const options = {
     clientId,
     protocolVersion: 4,
@@ -29,7 +36,10 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
     options.password = config.password;
   }
 
-  const client = mqtt.connect(`mqtt://${config.broker}:${config.port}`, options);
+  const client = mqtt.connect(
+    `mqtt://${config.broker}:${config.port}`,
+    options
+  );
 
   client.on('connect', () => {
     console.log(`${clientName} connected to broker`);
@@ -42,11 +52,15 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
         }
         const grantedQoS = granted[0].qos;
         if (grantedQoS > 2) {
-          console.error(`${clientName} subscription failed: Broker returned invalid QoS`);
+          console.error(
+            `${clientName} subscription failed: Broker returned invalid QoS`
+          );
           client.end();
           process.exit(1);
         }
-        console.log(`${clientName} subscribed to ${config.topic} (QoS: ${grantedQoS})`);
+        console.log(
+          `${clientName} subscribed to ${config.topic} (QoS: ${grantedQoS})`
+        );
       });
     }
   });
@@ -59,11 +73,15 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
         subscriberMessageLog.set(clientName, new Set());
       }
       subscriberMessageLog.get(clientName).add(messageId);
-      console.log(`${clientName} received: ${messageStr} on topic ${topic} at ${new Date().toISOString()}`);
+      console.log(
+        `${clientName} received: ${messageStr} on topic ${topic} at ${new Date().toISOString()}`
+      );
     }
   });
 
-  client.on('error', (err) => console.error(`${clientName} error: ${err.message}`));
+  client.on('error', (err) =>
+    console.error(`${clientName} error: ${err.message}`)
+  );
   client.on('close', () => console.log(`${clientName} connection closed`));
   client.on('offline', () => console.log(`${clientName} went offline`));
 
@@ -73,7 +91,11 @@ const setupClient = (clientName, config, isSubscriber = false, persistent = fals
 const waitForConnection = (client, clientName, timeout = 5000) => {
   return new Promise((resolve, reject) => {
     const timeoutId = setTimeout(() => {
-      reject(new Error(`${clientName} failed to connect within ${timeout / 1000} seconds`));
+      reject(
+        new Error(
+          `${clientName} failed to connect within ${timeout / 1000} seconds`
+        )
+      );
     }, timeout);
 
     client.on('connect', () => {
@@ -114,11 +136,21 @@ const getUserInput = async () => {
   };
 };
 
-const setupMultipleClients = async (count, type, config, persistent = false) => {
+const setupMultipleClients = async (
+  count,
+  type,
+  config,
+  persistent = false
+) => {
   const clients = [];
   for (let i = 0; i < count; i++) {
     const clientName = `${type}_${i + 1}`;
-    const client = setupClient(clientName, config, type === 'Subscriber', persistent);
+    const client = setupClient(
+      clientName,
+      config,
+      type === 'Subscriber',
+      persistent
+    );
     await waitForConnection(client, clientName);
     clients.push({ client, clientName });
   }
@@ -156,14 +188,33 @@ const main = async () => {
     const config = await getUserInput();
     rl.close();
 
-    if (![0, 1, 2].includes(config.qos)) throw new Error(`Invalid QoS level: ${config.qos}`);
-    if (!config.topic) throw new Error('Topic cannot be empty.');
-    if (config.numPublishers <= 0) throw new Error('Number of publishers must be > 0.');
-    if (config.numSubscribers <= 0) throw new Error('Number of subscribers must be > 0.');
-    if (config.testDuration <= 0) throw new Error('Test duration must be > 0.');
+    if (![0, 1, 2].includes(config.qos)) {
+      throw new Error(`Invalid QoS level: ${config.qos}`);
+    }
+    if (!config.topic) {
+      throw new Error('Topic cannot be empty.');
+    }
+    if (config.numPublishers <= 0) {
+      throw new Error('Number of publishers must be > 0.');
+    }
+    if (config.numSubscribers <= 0) {
+      throw new Error('Number of subscribers must be > 0.');
+    }
+    if (config.testDuration <= 0) {
+      throw new Error('Test duration must be > 0.');
+    }
 
-    const subscribers = await setupMultipleClients(config.numSubscribers, 'Subscriber', config, true);
-    const publishers = await setupMultipleClients(config.numPublishers, 'Publisher', config);
+    const subscribers = await setupMultipleClients(
+      config.numSubscribers,
+      'Subscriber',
+      config,
+      true
+    );
+    const publishers = await setupMultipleClients(
+      config.numPublishers,
+      'Publisher',
+      config
+    );
 
     console.log('Starting message publishing...');
     const publishPromises = publishers.map(({ client, clientName }) =>
@@ -180,22 +231,34 @@ const main = async () => {
     for (const [publisherName, sentMsgs] of publisherMessageLog.entries()) {
       const expectedPerMessage = config.numSubscribers;
       const expectedTotal = sentMsgs.size * expectedPerMessage;
-    
+
       let actualTotal = 0;
       for (const [, receivedMsgs] of subscriberMessageLog.entries()) {
-        const receivedCount = [...sentMsgs].filter((id) => receivedMsgs.has(id)).length;
+        const receivedCount = [...sentMsgs].filter((id) =>
+          receivedMsgs.has(id)
+        ).length;
         actualTotal += receivedCount;
       }
 
-    console.log(`${publisherName}: Sent = ${sentMsgs.size}, Expected Receives = ${expectedTotal}, Actual Receives = ${actualTotal}`);
-    if (config.qos === 2) {
-      console.log(actualTotal === expectedTotal ? `QoS2 PASSED for ${publisherName}` : `QoS2 FAILED for ${publisherName}`);
-    } else if (config.qos === 1) {
-      console.log(actualTotal < expectedTotal ? `QoS1 FAILED for ${publisherName}` : `QoS1 PASSED for ${publisherName}`);
-    } else {
-      console.log('QoS0 does not guarantee message delivery.');
+      console.log(
+        `${publisherName}: Sent = ${sentMsgs.size}, Expected Receives = ${expectedTotal}, Actual Receives = ${actualTotal}`
+      );
+      if (config.qos === 2) {
+        console.log(
+          actualTotal === expectedTotal
+            ? `QoS2 PASSED for ${publisherName}`
+            : `QoS2 FAILED for ${publisherName}`
+        );
+      } else if (config.qos === 1) {
+        console.log(
+          actualTotal < expectedTotal
+            ? `QoS1 FAILED for ${publisherName}`
+            : `QoS1 PASSED for ${publisherName}`
+        );
+      } else {
+        console.log('QoS0 does not guarantee message delivery.');
+      }
     }
-  }
 
     // Cleanup
     console.log('Cleaning up...');
