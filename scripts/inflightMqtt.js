@@ -612,7 +612,6 @@ const scheduleOfflinePeriods = async (client, clientName, config) => {
 
 // Validate message delivery
 const validateDelivery = (config, { offlinePeriods, gapPeriods }) => {// eslint-disable-line no-unused-vars
-  // eslint-disable-line no-unused-vars
   console.log('\n=== Test Configuration ===');
   console.table([
     {
@@ -678,7 +677,7 @@ const validateDelivery = (config, { offlinePeriods, gapPeriods }) => {// eslint-
       (id) => !received.has(id)
     );
     const duplicates = [...(messageCounts.get(subName) || new Map())].filter(
-      ([_, count]) => count > 1// eslint-disable-line no-unused-vars
+      ([_, count]) => count > 1 // eslint-disable-line no-unused-vars
     ); // eslint-disable-line no-unused-vars
     const status =
       receivedCount === totalSentCount &&
