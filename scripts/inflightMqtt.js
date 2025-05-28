@@ -78,7 +78,6 @@ const setupLogging = async (filePath) => {
         logStream.write(message);
       } // Write to file
     };
-
     console.log(`Logging to file: ${filePath}`);
   } catch (err) {
     console.error(`Failed to setup logging to ${filePath}: ${err.message}`);
