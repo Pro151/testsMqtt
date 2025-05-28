@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import mqtt from 'mqtt';
+//const mqtt = require('mqtt');
 import { createInterface } from 'readline/promises';
 import { createWriteStream, promises as fsPromises } from 'fs';
 
