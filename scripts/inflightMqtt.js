@@ -229,7 +229,7 @@ const setupClient = (clientName, config, isSubscriber = false) => {
           );
         };
         subscribeWithRetry();
-      }, 2000); // Delay subscription by 2 seconds
+      }, 500); // Delay subscription by 2 seconds
     }
   });
 
@@ -423,7 +423,7 @@ const runPublishLoop = async (
       );
     });
     periodTrackingPromises.push(periodTrackingPromise);
-    await delay(2000); // Send every 2000ms
+    await delay(500); // Send every 2000ms
   }
 
   return Promise.all(periodTrackingPromises);
