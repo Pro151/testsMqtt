@@ -56,7 +56,14 @@ const validators = {
 };
 
 // Retry subscription with exponential backoff
-async function subscribeWithRetry(client, topic, options, clientId, maxRetries = 3, delay = 1000) {
+async function subscribeWithRetry(
+  client,
+  topic,
+  options,
+  clientId,
+  maxRetries = 3,
+  delay = 1000
+) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       await new Promise((resolve, reject) => {
@@ -64,18 +71,27 @@ async function subscribeWithRetry(client, topic, options, clientId, maxRetries =
           if (err) {
             reject(err);
           } else {
-            console.log(`Subscriber ${clientId} subscribed to ${topic} with QoS ${options.qos}`);
+            console.log(
+              `Subscriber ${clientId} subscribed to ${topic} with QoS ${options.qos}`
+            );
             resolve();
           }
         });
       });
       return true;
     } catch (err) {
-      console.error(`Subscriber ${clientId} subscription attempt ${attempt} failed:`, err.message);
+      console.error(
+        `Subscriber ${clientId} subscription attempt ${attempt} failed:`,
+        err.message
+      );
       if (attempt === maxRetries) {
-        throw new Error(`Failed to subscribe after ${maxRetries} attempts: ${err.message}`);
+        throw new Error(
+          `Failed to subscribe after ${maxRetries} attempts: ${err.message}`
+        );
       }
-      await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, attempt - 1)));
+      await new Promise((resolve) =>
+        setTimeout(resolve, delay * Math.pow(2, attempt - 1))
+      );
     }
   }
 }
@@ -162,17 +178,20 @@ async function runTest() {
         validators.positiveNumber
       )
     );
-    const storeQoS0 = (
-      await prompt(
-        'Store QoS 0 messages when offline? (true/false, default: true): ',
-        'true',
-        validators.boolean
-      )
-    ).toLowerCase() === 'true';
+    const storeQoS0 =
+      (
+        await prompt(
+          'Store QoS 0 messages when offline? (true/false, default: true): ',
+          'true',
+          validators.boolean
+        )
+      ).toLowerCase() === 'true';
 
     // Validate inputs
     if (numPublishers < 1 || numSubscribers < 1) {
-      throw new Error('Number of publishers and subscribers must be at least 1.');
+      throw new Error(
+        'Number of publishers and subscribers must be at least 1.'
+      );
     }
 
     // Estimate publishing duration and warn if session expiry is too short
@@ -225,7 +244,9 @@ async function runTest() {
 
     // Initialize subscribers
     for (let i = 0; i < numSubscribers; i++) {
-      const clientIdSub = `subscriber-${i}-${Math.random().toString(16).slice(3)}`;
+      const clientIdSub = `subscriber-${i}-${Math.random()
+        .toString(16)
+        .slice(3)}`;
       const subOptions = {
         clientId: clientIdSub,
         clean: false,
@@ -248,9 +269,17 @@ async function runTest() {
         console.log(`Subscriber ${clientIdSub} connected`);
         if (!subscriber.disconnecting) {
           try {
-            await subscribeWithRetry(subscriber, topic, { qos, nl: !storeQoS0 }, clientIdSub);
+            await subscribeWithRetry(
+              subscriber,
+              topic,
+              { qos, nl: !storeQoS0 },
+              clientIdSub
+            );
           } catch (err) {
-            console.error(`Subscriber ${clientIdSub} failed to subscribe:`, err.message);
+            console.error(
+              `Subscriber ${clientIdSub} failed to subscribe:`,
+              err.message
+            );
           }
         }
       });
@@ -266,7 +295,9 @@ async function runTest() {
 
     // Initialize publishers
     for (let i = 0; i < numPublishers; i++) {
-      const clientIdPub = `publisher-${i}-${Math.random().toString(16).slice(3)}`;
+      const clientIdPub = `publisher-${i}-${Math.random()
+        .toString(16)
+        .slice(3)}`;
       const pubOptions = {
         clientId: clientIdPub,
         clean: true,
@@ -291,7 +322,15 @@ async function runTest() {
       subscribers.map(
         (sub) =>
           new Promise((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error(`Subscriber ${sub.options.clientId} connection timeout`)), 20000);
+            const timeout = setTimeout(
+              () =>
+                reject(
+                  new Error(
+                    `Subscriber ${sub.options.clientId} connection timeout`
+                  )
+                ),
+              20000
+            );
             sub.on('connect', async () => {
               try {
                 await new Promise((res, rej) => {
@@ -382,16 +421,26 @@ async function runTest() {
         console.log(`Subscriber ${clientIdSub} reconnected`);
         if (!newSubscriber.disconnecting) {
           try {
-            await subscribeWithRetry(newSubscriber, topic, { qos, nl: !storeQoS0 }, clientIdSub);
+            await subscribeWithRetry(
+              newSubscriber,
+              topic,
+              { qos, nl: !storeQoS0 },
+              clientIdSub
+            );
           } catch (err) {
-            console.error(`Subscriber ${clientIdSub} failed to resubscribe:`, err.message);
+            console.error(
+              `Subscriber ${clientIdSub} failed to resubscribe:`,
+              err.message
+            );
           }
         }
       });
 
       newSubscriber.on('message', (topic, message) => {
         const msg = message.toString();
-        console.log(`Subscriber ${clientIdSub} received after reconnect: ${msg}`);
+        console.log(
+          `Subscriber ${clientIdSub} received after reconnect: ${msg}`
+        );
         receivedMessagesBySubscriber[clientIdSub].add(msg);
       });
 
@@ -403,7 +452,15 @@ async function runTest() {
       newSubscribers.map(
         (sub) =>
           new Promise((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error(`Subscriber ${sub.options.clientId} reconnection timeout`)), 20000);
+            const timeout = setTimeout(
+              () =>
+                reject(
+                  new Error(
+                    `Subscriber ${sub.options.clientId} reconnection timeout`
+                  )
+                ),
+              20000
+            );
             sub.on('connect', async () => {
               try {
                 await new Promise((res, rej) => {
@@ -465,10 +522,9 @@ async function runTest() {
       if (!timeoutTriggered) {
         timeoutTriggered = true;
         clearInterval(intervalId);
-        const totalReceived = Object.values(receivedMessagesBySubscriber).reduce(
-          (sum, messages) => sum + messages.size,
-          0
-        );
+        const totalReceived = Object.values(
+          receivedMessagesBySubscriber
+        ).reduce((sum, messages) => sum + messages.size, 0);
         console.log(
           `Timeout: Expected ${
             totalMessages * numSubscribers
@@ -566,7 +622,9 @@ async function runTest() {
             (sub) =>
               new Promise((resolve) => {
                 sub.end(true, {}, () => {
-                  console.log(`Subscriber ${sub.options.clientId} connection closed`);
+                  console.log(
+                    `Subscriber ${sub.options.clientId} connection closed`
+                  );
                   resolve();
                 });
               })
@@ -575,7 +633,9 @@ async function runTest() {
             (pub) =>
               new Promise((resolve) => {
                 pub.end(true, {}, () => {
-                  console.log(`Publisher ${pub.options.clientId} connection closed`);
+                  console.log(
+                    `Publisher ${pub.options.clientId} connection closed`
+                  );
                   resolve();
                 });
               })
