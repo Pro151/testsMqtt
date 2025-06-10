@@ -218,7 +218,7 @@ test-mqtt-inflight:
     MQTT_INFLIGHT_MAX_INFLIGHT: $MQTT_INFLIGHT_MAX_INFLIGHT
     MQTT_INFLIGHT_QOS: $MQTT_INFLIGHT_QOS
     MQTT_INFLIGHT_MESSAGES_PER_PUB: $MQTT_INFLIGHT_MESSAGES_PER_PUB
-    MQTT_INFLIGHT_STORE_QOS0: 'true'
+    MQTT_INFLIGHT_STORE_QOS0: $MQTT_INFLIGHT_STORE_QOS0
   rules:
     - if: $MQTT_INFLIGHT_TEST == "yes"
       when: always
@@ -257,7 +257,7 @@ test-mqtt-inflight:
   after_script:
     - npm install csv-parse --no-save
     - node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
-    
+
 new-relic-exporter:
   stage: .post
   inherit:
