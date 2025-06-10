@@ -253,7 +253,6 @@ test-mqtt-inflight:
     expire_in: '7 days'
     paths:
       - reports/*.log
-      - reports/inflight-report.csv
   after_script:
     - npm install csv-parse --no-save
     - node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
