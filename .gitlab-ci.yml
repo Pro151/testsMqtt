@@ -218,7 +218,7 @@ test-mqtt-inflight:
     MQTT_INFLIGHT_MAX_INFLIGHT: $MQTT_INFLIGHT_MAX_INFLIGHT
     MQTT_INFLIGHT_QOS: $MQTT_INFLIGHT_QOS
     MQTT_INFLIGHT_MESSAGES_PER_PUB: $MQTT_INFLIGHT_MESSAGES_PER_PUB
-    MQTT_INFLIGHT_STORE_QOS0: $MQTT_INFLIGHT_STORE_QOS0
+    MQTT_INFLIGHT_STORE_QOS0: 'true'
   rules:
     - if: $MQTT_INFLIGHT_TEST == "yes"
       when: always
@@ -229,7 +229,7 @@ test-mqtt-inflight:
     - apk update && apk add --update bash
     - rm -f package.json package-lock.json
     - npm init es6 -y
-    - npm install mqtt axios yargs underscore json2csv dotenv
+    - npm install mqtt json2csv axios lodash dotenv csv-parse
   script:
     - echo "Listing reports directory before script:"
     - ls -la reports/ || echo "Reports directory not found"
@@ -257,7 +257,7 @@ test-mqtt-inflight:
   after_script:
     - npm install csv-parse --no-save
     - node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
-
+    
 new-relic-exporter:
   stage: .post
   inherit:
