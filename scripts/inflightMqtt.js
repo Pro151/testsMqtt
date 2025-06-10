@@ -5,6 +5,8 @@ import mqtt from 'mqtt';
 import { existsSync, mkdirSync } from 'fs';
 import fs from 'fs/promises';
 import { Parser } from 'json2csv';
+import yargs from 'yargs';
+import { hideBin } from 'yargs/helpers';
 
 // Custom console.log to also write to a log file
 let logStream = null;
@@ -32,92 +34,147 @@ const validators = {
   topic: (value) => typeof value === 'string' && value.trim().length > 0
 };
 
-// Parse command-line arguments
+// Parse command-line arguments with yargs
 function parseArgs() {
-  const args = process.argv.slice(2);
-  const params = {};
+  const argv = yargs(hideBin(process.argv))
+    .option('logFilePath', {
+      type: 'string',
+      default: process.env.MQTT_INFLIGHT_LOG_FILE || './logs/test.log',
+      description: 'Path to log file'
+    })
+    .option('csvReportPath', {
+      type: 'string',
+      default: process.env.MQTT_INFLIGHT_CSV_REPORT || './reports/report.csv',
+      description: 'Path to CSV report'
+    })
+    .option('brokerUrl', {
+      type: 'string',
+      default: process.env.MQTT_INFLIGHT_BROKER || 'mqtt://mqtt-broker:1883',
+      description: 'MQTT broker URL'
+    })
+    .option('topic', {
+      type: 'string',
+      default: process.env.MQTT_INFLIGHT_TOPIC || 'test/topic',
+      description: 'MQTT topic'
+    })
+    .option('username', {
+      type: 'string',
+      default: process.env.MQTT_INFLIGHT_USERNAME || undefined,
+      description: 'MQTT username'
+    })
+    .option('password', {
+      type: 'string',
+      default: process.env.MQTT_INFLIGHT_PASSWORD || undefined,
+      description: 'MQTT password'
+    })
+    .option('sessionExpiry', {
+      type: 'number',
+      default: parseInt(process.env.MQTT_INFLIGHT_SESSION_EXPIRY, 10) || 300,
+      description: 'Session expiry interval in seconds'
+    })
+    .option('numPublishers', {
+      type: 'number',
+      default: parseInt(process.env.MQTT_INFLIGHT_PUBLISHERS, 10) || 1,
+      description: 'Number of publishers'
+    })
+    .option('numSubscribers', {
+      type: 'number',
+      default: parseInt(process.env.MQTT_INFLIGHT_SUBS, 10) || 1,
+      description: 'Number of subscribers'
+    })
+    .option('maxInflight', {
+      type: 'number',
+      default: parseInt(process.env.MQTT_INFLIGHT_MAX_INFLIGHT, 10) || 2,
+      description: 'Maximum inflight messages'
+    })
+    .option('qos', {
+      type: 'number',
+      default: parseInt(process.env.MQTT_INFLIGHT_QOS, 10) || 1,
+      description: 'QoS level (0, 1, or 2)'
+    })
+    .option('numMessages', {
+      type: 'number',
+      default: parseInt(process.env.MQTT_INFLIGHT_MESSAGES_PER_PUB, 10) || 5,
+      description: 'Messages per publisher'
+    })
+    .option('storeQoS0', {
+      type: 'boolean',
+      default: process.env.MQTT_INFLIGHT_STORE_QOS0 === 'true',
+      description: 'Store QoS 0 messages'
+    })
+    .option('clean', {
+      type: 'boolean',
+      default: process.env.MQTT_INFLIGHT_CLEAN === 'false' ? false : true,
+      description: 'Clean session flag'
+    })
+    .parseSync();
 
-  for (let i = 0; i < args.length; i += 2) {
-    const key = args[i].replace(/^--/, '');
-    const value = args[i + 1];
-    params[key] = value;
-  }
-
-  // Default values
-  const defaults = {
-    logFilePath: './logs/test.log',
-    csvReportPath: './reports/report.csv',
-    brokerUrl: 'mqtt://localhost:1883',
-    topic: 'test/topic',
-    username: undefined,
-    password: undefined,
-    sessionExpiry: '300',
-    numPublishers: '1',
-    numSubscribers: '1',
-    maxInflight: '2',
-    qos: '1',
-    numMessages: '5',
-    storeQoS0: 'true'
-  };
-
-  // Merge defaults with provided arguments
-  const parsed = { ...defaults, ...params };
+  // Debug logging of inputs
+  console.log('🔍 Parsed Arguments:', argv);
+  console.log('🔍 Environment Variables:', {
+    MQTT_INFLIGHT_BROKER: process.env.MQTT_INFLIGHT_BROKER,
+    MQTT_INFLIGHT_TOPIC: process.env.MQTT_INFLIGHT_TOPIC,
+    MQTT_INFLIGHT_USERNAME: process.env.MQTT_INFLIGHT_USERNAME,
+    MQTT_INFLIGHT_PASSWORD: process.env.MQTT_INFLIGHT_PASSWORD,
+    MQTT_INFLIGHT_SESSION_EXPIRY: process.env.MQTT_INFLIGHT_SESSION_EXPIRY,
+    MQTT_INFLIGHT_PUBLISHERS: process.env.MQTT_INFLIGHT_PUBLISHERS,
+    MQTT_INFLIGHT_SUBS: process.env.MQTT_INFLIGHT_SUBS,
+    MQTT_INFLIGHT_MAX_INFLIGHT: process.env.MQTT_INFLIGHT_MAX_INFLIGHT,
+    MQTT_INFLIGHT_QOS: process.env.MQTT_INFLIGHT_QOS,
+    MQTT_INFLIGHT_MESSAGES_PER_PUB: process.env.MQTT_INFLIGHT_MESSAGES_PER_PUB,
+    MQTT_INFLIGHT_STORE_QOS0: process.env.MQTT_INFLIGHT_STORE_QOS0,
+    MQTT_INFLIGHT_CLEAN: process.env.MQTT_INFLIGHT_CLEAN
+  });
 
   // Validate inputs
-  if (!validators.url(parsed.brokerUrl)) {
-    throw new Error('Invalid MQTT broker URL');
+  if (!validators.url(argv.brokerUrl)) {
+    throw new Error(`Invalid MQTT broker URL: ${argv.brokerUrl}`);
   }
-  if (!validators.topic(parsed.topic)) {
-    throw new Error('Topic must be a non-empty string');
+  if (!validators.topic(argv.topic)) {
+    throw new Error(`Topic must be a non-empty string: ${argv.topic}`);
   }
-  if (!validators.positiveNumber(parsed.sessionExpiry)) {
-    throw new Error('Session expiry must be a positive number');
+  if (!validators.positiveNumber(argv.sessionExpiry)) {
+    throw new Error(`Session expiry must be a positive number: ${argv.sessionExpiry}`);
   }
-  if (!validators.positiveNumber(parsed.numPublishers)) {
-    throw new Error('Number of publishers must be a positive number');
+  if (!validators.positiveNumber(argv.numPublishers)) {
+    throw new Error(`Number of publishers must be a positive number: ${argv.numPublishers}`);
   }
-  if (!validators.positiveNumber(parsed.numSubscribers)) {
-    throw new Error('Number of subscribers must be a positive number');
+  if (!validators.positiveNumber(argv.numSubscribers)) {
+    throw new Error(`Number of subscribers must be a positive number: ${argv.numSubscribers}`);
   }
-  if (!validators.positiveNumber(parsed.maxInflight)) {
-    throw new Error('Max inflight must be a positive number');
+  if (!validators.positiveNumber(argv.maxInflight)) {
+    throw new Error(`Max inflight must be a positive number: ${argv.maxInflight}`);
   }
-  if (!validators.qosLevel(parsed.qos)) {
-    throw new Error('QoS must be 0, 1, or 2');
+  if (!validators.qosLevel(argv.qos.toString())) {
+    throw new Error(`QoS must be 0, 1, or 2: ${argv.qos}`);
   }
-  if (!validators.positiveNumber(parsed.numMessages)) {
-    throw new Error('Number of messages must be a positive number');
+  if (!validators.positiveNumber(argv.numMessages)) {
+    throw new Error(`Number of messages must be a positive number: ${argv.numMessages}`);
   }
-  if (!validators.boolean(parsed.storeQoS0)) {
-    throw new Error('Store QoS 0 must be true or false');
+  if (!validators.boolean(argv.storeQoS0.toString())) {
+    throw new Error(`Store QoS 0 must be true or false: ${argv.storeQoS0}`);
   }
 
   return {
-    logFilePath: parsed.logFilePath,
-    csvReportPath: parsed.csvReportPath,
-    brokerUrl: parsed.brokerUrl,
-    topic: parsed.topic,
-    username: parsed.username === 'undefined' ? undefined : parsed.username,
-    password: parsed.password === 'undefined' ? undefined : parsed.password,
-    sessionExpiry: parseInt(parsed.sessionExpiry),
-    numPublishers: parseInt(parsed.numPublishers),
-    numSubscribers: parseInt(parsed.numSubscribers),
-    maxInflight: parseInt(parsed.maxInflight),
-    qos: parseInt(parsed.qos),
-    numMessages: parseInt(parsed.numMessages),
-    storeQoS0: parsed.storeQoS0.toLowerCase() === 'true'
+    logFilePath: argv.logFilePath,
+    csvReportPath: argv.csvReportPath,
+    brokerUrl: argv.brokerUrl,
+    topic: argv.topic,
+    username: argv.username === 'none' ? undefined : argv.username,
+    password: argv.password || undefined,
+    sessionExpiry: argv.sessionExpiry,
+    numPublishers: argv.numPublishers,
+    numSubscribers: argv.numSubscribers,
+    maxInflight: argv.maxInflight,
+    qos: argv.qos,
+    numMessages: argv.numMessages,
+    storeQoS0: argv.storeQoS0,
+    clean: argv.clean
   };
 }
 
 // Retry subscription with exponential backoff
-async function subscribeWithRetry(
-  client,
-  topic,
-  options,
-  clientId,
-  maxRetries = 3,
-  delay = 1000
-) {
+async function subscribeWithRetry(client, topic, options, clientId, maxRetries = 3, delay = 1000) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       await new Promise((resolve, reject) => {
@@ -125,27 +182,18 @@ async function subscribeWithRetry(
           if (err) {
             reject(err);
           } else {
-            console.log(
-              `Subscriber ${clientId} subscribed to ${topic} with QoS ${options.qos}`
-            );
+            console.log(`Subscriber ${clientId} subscribed to ${topic} with QoS ${options.qos}`);
             resolve();
           }
         });
       });
       return true;
     } catch (err) {
-      console.error(
-        `Subscriber ${clientId} subscription attempt ${attempt} failed:`,
-        err.message
-      );
+      console.error(`Subscriber ${clientId} subscription attempt ${attempt} failed:`, err.message);
       if (attempt === maxRetries) {
-        throw new Error(
-          `Failed to subscribe after ${maxRetries} attempts: ${err.message}`
-        );
+        throw new Error(`Failed to subscribe after ${maxRetries} attempts: ${err.message}`);
       }
-      await new Promise((resolve) =>
-        setTimeout(resolve, delay * Math.pow(2, attempt - 1))
-      );
+      await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, attempt - 1)));
     }
   }
 }
@@ -167,7 +215,8 @@ async function runTest() {
       maxInflight,
       qos,
       numMessages,
-      storeQoS0
+      storeQoS0,
+      clean
     } = parseArgs();
 
     // Ensure directories exist
@@ -185,18 +234,15 @@ async function runTest() {
 
     // Validate inputs
     if (numPublishers < 1 || numSubscribers < 1) {
-      throw new Error(
-        'Number of publishers and subscribers must be at least 1.'
-      );
+      throw new Error('Number of publishers and subscribers must be at least 1.');
     }
 
     // Estimate publishing duration and warn if session expiry is too short
-    //eslint-disable-next-line camelcase
     const publishDuration = numPublishers * numMessages * 0.5; // 500ms per message
-    const totalDuration = publishDuration + 5; // Increased buffer for reconnection
+    const totalDuration = publishDuration + 5; // Buffer for reconnection
     if (sessionExpiry < totalDuration) {
       console.warn(
-        `Warning: Session expiry interval (${sessionExpiry}s) is shorter than the estimated test duration (${totalDuration}s). Messages may be lost.`
+        `Warning: Session expiry interval (${sessionExpiry}s) is shorter than estimated test duration (${totalDuration}s). Messages may be lost.`
       );
     }
 
@@ -211,7 +257,7 @@ async function runTest() {
       - QoS: ${qos}
       - Messages per Publisher: ${numMessages}
       - Store QoS 0: ${storeQoS0}
-      - Persistent Session: Enabled (clean: false)\n`);
+      - Persistent Session: ${clean ? 'Disabled (clean: true)' : 'Enabled (clean: false)'}\n`);
 
     // MQTT client options
     const publishers = [];
@@ -244,7 +290,7 @@ async function runTest() {
       const clientIdSub = `subscriber-${i + 1}`; // Consistent naming: subscriber-1, subscriber-2, etc.
       const subOptions = {
         clientId: clientIdSub,
-        clean: false,
+        clean,
         protocolVersion: 5,
         properties: {
           sessionExpiryInterval: sessionExpiry,
@@ -264,26 +310,16 @@ async function runTest() {
         console.log(`Subscriber ${clientIdSub} connected`);
         if (!subscriber.disconnecting) {
           try {
-            await subscribeWithRetry(
-              subscriber,
-              topic,
-              { qos, nl: !storeQoS0 },
-              clientIdSub
-            );
+            await subscribeWithRetry(subscriber, topic, { qos, nl: !storeQoS0 }, clientIdSub);
           } catch (err) {
-            console.error(
-              `Subscriber ${clientIdSub} failed to subscribe:`,
-              err.message
-            );
+            console.error(`Subscriber ${clientIdSub} failed to subscribe:`, err.message);
           }
         }
       });
 
       subscriber.on('message', (receivedTopic, message) => {
         const msg = message.toString();
-        console.log(
-          `Subscriber ${clientIdSub} received on ${receivedTopic}: ${msg}`
-        );
+        console.log(`Subscriber ${clientIdSub} received on ${receivedTopic}: ${msg}`);
         receivedMessagesBySubscriber[clientIdSub].add(msg);
       });
 
@@ -292,9 +328,7 @@ async function runTest() {
 
     // Initialize publishers
     for (let i = 0; i < numPublishers; i++) {
-      const clientIdPub = `publisher-${i}-${Math.random()
-        .toString(16)
-        .slice(3)}`;
+      const clientIdPub = `publisher-${i}-${Math.random().toString(16).slice(3)}`;
       const pubOptions = {
         clientId: clientIdPub,
         clean: true,
@@ -320,12 +354,7 @@ async function runTest() {
         (sub) =>
           new Promise((resolve, reject) => {
             const timeout = setTimeout(
-              () =>
-                reject(
-                  new Error(
-                    `Subscriber ${sub.options.clientId} connection timeout`
-                  )
-                ),
+              () => reject(new Error(`Subscriber ${sub.options.clientId} connection timeout`)),
               20000
             );
             sub.on('connect', async () => {
@@ -360,9 +389,7 @@ async function runTest() {
     // Simulate subscribers going offline
     console.log('Simulating all subscribers offline...');
     await Promise.all(
-      subscribers.map(
-        (sub) => new Promise((resolve) => sub.end(false, {}, resolve))
-      )
+      subscribers.map((sub) => new Promise((resolve) => sub.end(false, {}, resolve)))
     );
     console.log('All subscribers disconnected');
 
@@ -399,7 +426,7 @@ async function runTest() {
       const clientIdSub = `subscriber-${i + 1}`; // Consistent naming for reconnection
       const subOptions = {
         clientId: clientIdSub,
-        clean: false,
+        clean,
         protocolVersion: 5,
         properties: {
           sessionExpiryInterval: sessionExpiry,
@@ -418,44 +445,29 @@ async function runTest() {
         console.log(`Subscriber ${clientIdSub} reconnected`);
         if (!newSubscriber.disconnecting) {
           try {
-            await subscribeWithRetry(
-              newSubscriber,
-              topic,
-              { qos, nl: !storeQoS0 },
-              clientIdSub
-            );
+            await subscribeWithRetry(newSubscriber, topic, { qos, nl: !storeQoS0 }, clientIdSub);
           } catch (err) {
-            console.error(
-              `Subscriber ${clientIdSub} failed to resubscribe:`,
-              err.message
-            );
+            console.error(`Subscriber ${clientIdSub} failed to resubscribe:`, err.message);
           }
         }
       });
 
       newSubscriber.on('message', (receivedTopic, message) => {
         const msg = message.toString();
-        console.log(
-          `Subscriber ${clientIdSub} received after reconnect on ${receivedTopic}: ${msg}`
-        );
+        console.log(`Subscriber ${clientIdSub} received after reconnect on ${receivedTopic}: ${msg}`);
         receivedMessagesBySubscriber[clientIdSub].add(msg);
       });
 
       attachEventListeners(newSubscriber, 'Subscriber', clientIdSub);
     }
 
-    // Wait for subscribers to reconnect and resubscribe
+    // Wait for subscribers to reconnect and subscribe
     await Promise.all(
       newSubscribers.map(
         (sub) =>
           new Promise((resolve, reject) => {
             const timeout = setTimeout(
-              () =>
-                reject(
-                  new Error(
-                    `Subscriber ${sub.options.clientId} reconnection timeout`
-                  )
-                ),
+              () => reject(new Error(`Subscriber ${sub.options.clientId} reconnection timeout`)),
               20000
             );
             sub.on('connect', async () => {
@@ -501,9 +513,7 @@ async function runTest() {
         0
       );
       console.log(
-        `Checking message count: totalReceived=${totalReceived}, expected=${
-          totalMessages * numSubscribers
-        }`
+        `Checking message count: totalReceived=${totalReceived}, expected=${totalMessages * numSubscribers}`
       );
       if (totalReceived >= totalMessages * numSubscribers) {
         console.log('All messages received, ending test');
@@ -519,13 +529,12 @@ async function runTest() {
       if (!timeoutTriggered) {
         timeoutTriggered = true;
         clearInterval(intervalId);
-        const totalReceived = Object.values(
-          receivedMessagesBySubscriber
-        ).reduce((sum, messages) => sum + messages.size, 0);
+        const totalReceived = Object.values(receivedMessagesBySubscriber).reduce(
+          (sum, messages) => sum + messages.size,
+          0
+        );
         console.log(
-          `Timeout: Expected ${
-            totalMessages * numSubscribers
-          } total messages, but received ${totalReceived} within 120 seconds.`
+          `Timeout: Expected ${totalMessages * numSubscribers} messages, received ${totalReceived} within 120 seconds`
         );
         await displayResults(totalMessages, totalReceived);
       }
@@ -537,9 +546,7 @@ async function runTest() {
       console.log(`Total Messages Received: ${totalMessagesReceived}`);
       console.log(
         `Overall Status: ${
-          totalMessagesReceived >= totalMessagesSent * numSubscribers
-            ? 'Pass'
-            : 'Fail'
+          totalMessagesReceived >= totalMessagesSent * numSubscribers ? 'Pass' : 'Fail'
         }`
       );
       console.log('==============================\n');
@@ -551,9 +558,9 @@ async function runTest() {
       );
       const sentMessagesList = Array.from(allSentMessages);
 
+      let allReceived = true;
       const results = sentMessagesList.map((sentMsg, index) => {
         const row = { 'Message Number': index + 1, 'Sent Message': sentMsg };
-        let allReceived = true;
         Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
           if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
             const received = receivedMessagesBySubscriber[subId].has(sentMsg);
@@ -583,13 +590,10 @@ async function runTest() {
         }
       });
 
-      const allMessagesReceivedByAll = Object.values(
-        receivedMessagesBySubscriber
-      ).every((messages) => messages.size === expectedMessagesPerSubscriber);
-      console.log(
-        '\nFinal Test Outcome:',
-        allMessagesReceivedByAll ? 'Pass' : 'Fail'
+      const allMessagesReceivedByAll = Object.values(receivedMessagesBySubscriber).every(
+        (messages) => messages.size === expectedMessagesPerSubscriber
       );
+      console.log('\nFinal Test Outcome:', allMessagesReceivedByAll ? 'Pass' : 'Fail');
 
       // Generate CSV report
       try {
@@ -619,9 +623,7 @@ async function runTest() {
             (sub) =>
               new Promise((resolve) => {
                 sub.end(true, {}, () => {
-                  console.log(
-                    `Subscriber ${sub.options.clientId} connection closed`
-                  );
+                  console.log(`Subscriber ${sub.options.clientId} connection closed`);
                   resolve();
                 });
               })
@@ -630,9 +632,7 @@ async function runTest() {
             (pub) =>
               new Promise((resolve) => {
                 pub.end(true, {}, () => {
-                  console.log(
-                    `Publisher ${pub.options.clientId} connection closed`
-                  );
+                  console.log(`Publisher ${pub.options.clientId} connection closed`);
                   resolve();
                 });
               })
