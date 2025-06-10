@@ -206,9 +206,11 @@ test-stresser-static:
 test-mqtt-inflight:
   extends: test-base
   image: node:20-alpine
+  services:
+    - name: eclipse-mosquitto:latest
+      alias: mqtt-broker
   variables:
-    NODE_TLS_REJECT_UNAUTHORIZED: 0
-    MQTT_INFLIGHT_BROKER: $MQTT_INFLIGHT_BROKER
+    MQTT_INFLIGHT_BROKER: 'mqtt://mqtt-broker:1883'
     MQTT_INFLIGHT_TOPIC: $MQTT_INFLIGHT_TOPIC
     MQTT_INFLIGHT_USERNAME: $MQTT_INFLIGHT_USERNAME
     MQTT_INFLIGHT_PASSWORD: $MQTT_INFLIGHT_PASSWORD
@@ -218,7 +220,9 @@ test-mqtt-inflight:
     MQTT_INFLIGHT_MAX_INFLIGHT: $MQTT_INFLIGHT_MAX_INFLIGHT
     MQTT_INFLIGHT_QOS: $MQTT_INFLIGHT_QOS
     MQTT_INFLIGHT_MESSAGES_PER_PUB: $MQTT_INFLIGHT_MESSAGES_PER_PUB
-    MQTT_INFLIGHT_STORE_QOS0: $MQTT_INFLIGHT_STORE_QOS0
+    MQTT_INFLIGHT_LOG_FILE: './reports/inflight-test.log'
+    MQTT_INFLIGHT_CSV_REPORT: './reports/inflight-report.csv'
+    MQTT_INFLIGHT_STORE_QOS0: 'true'
   rules:
     - if: $MQTT_INFLIGHT_TEST == "yes"
       when: always
@@ -226,14 +230,18 @@ test-mqtt-inflight:
       when: always
     - when: never
   before_script:
-    - apk update && apk add --update bash
+    - apk update && apk add --update bash mosquitto-clients
+    - mkdir -p reports
     - rm -f package.json package-lock.json
     - npm init es6 -y
     - npm install mqtt json2csv axios lodash dotenv csv-parse
+    - mosquitto_sub -h mqtt-broker -p 1883 -t test/topic -C 1 -W 5 || echo "MQTT broker health check failed"
   script:
     - echo "Listing reports directory before script:"
     - ls -la reports/ || echo "Reports directory not found"
-    - node ./scripts/inflightMqtt.js \
+    - node mqtt_test.js \
+      --logFilePath $MQTT_INFLIGHT_LOG_FILE \
+      --csvReportPath $MQTT_INFLIGHT_CSV_REPORT \
       --brokerUrl $MQTT_INFLIGHT_BROKER \
       --topic $MQTT_INFLIGHT_TOPIC \
       --username $MQTT_INFLIGHT_USERNAME \
@@ -253,8 +261,8 @@ test-mqtt-inflight:
     expire_in: '7 days'
     paths:
       - reports/*.log
+      - reports/inflight-report.csv
   after_script:
-    - npm install csv-parse --no-save
     - node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
 
 new-relic-exporter:
