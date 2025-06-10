@@ -218,8 +218,6 @@ test-mqtt-inflight:
     MQTT_INFLIGHT_MAX_INFLIGHT: $MQTT_INFLIGHT_MAX_INFLIGHT
     MQTT_INFLIGHT_QOS: $MQTT_INFLIGHT_QOS
     MQTT_INFLIGHT_MESSAGES_PER_PUB: $MQTT_INFLIGHT_MESSAGES_PER_PUB
-    MQTT_INFLIGHT_LOG_FILE: './reports/inflight-test.log'
-    MQTT_INFLIGHT_CSV_REPORT: './reports/inflight-report.csv'
     MQTT_INFLIGHT_STORE_QOS0: 'true'
   rules:
     - if: $MQTT_INFLIGHT_TEST == "yes"
@@ -236,8 +234,6 @@ test-mqtt-inflight:
     - echo "Listing reports directory before script:"
     - ls -la reports/ || echo "Reports directory not found"
     - node ./scripts/inflightMqtt.js \
-      --logFilePath $MQTT_INFLIGHT_LOG_FILE \
-      --csvReportPath $MQTT_INFLIGHT_CSV_REPORT \
       --brokerUrl $MQTT_INFLIGHT_BROKER \
       --topic $MQTT_INFLIGHT_TOPIC \
       --username $MQTT_INFLIGHT_USERNAME \

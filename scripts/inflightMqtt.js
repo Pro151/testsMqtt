@@ -281,7 +281,9 @@ async function runTest() {
 
       subscriber.on('message', (receivedTopic, message) => {
         const msg = message.toString();
-        console.log(`Subscriber ${clientIdSub} received on ${receivedTopic}: ${msg}`);
+        console.log(
+          `Subscriber ${clientIdSub} received on ${receivedTopic}: ${msg}`
+        );
         receivedMessagesBySubscriber[clientIdSub].add(msg);
       });
 
