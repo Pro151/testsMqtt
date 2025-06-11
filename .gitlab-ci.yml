@@ -232,7 +232,7 @@ test-mqtt-inflight:
     - mkdir -p reports
     - rm -f package.json package-lock.json
     - npm init es6 -y
-    - npm install mqtt axios yargs underscore json2csv dotenv
+    - npm install mqtt axios yargs underscore json2csv dotenv csv-parse
   script:
     - echo "Listing reports directory before script:"
     - ls -la reports/ || echo "Reports directory not found"
