@@ -108,10 +108,10 @@ test-le-integration-static:
     - npm run unzip
   script:
     - npm run le:integration
-
+    
 test-cypress-dynamic:
   stage: cypress
-  image: almeidh/ide:cypress  # Match your image
+  image: almeidh/ide:cypress
   variables:
     DOCKER_HOST: 'tcp://docker:2375'
     DOCKER_TLS_CERTDIR: ''
@@ -126,16 +126,17 @@ test-cypress-dynamic:
     - name: docker:dind
       command: ['--tls=false']
   script:
-    # Install pipx to manage Python packages
-    - apt-get update && apt-get install -y pipx
-    # Install docker-compose using pipx
-    - pipx install docker-compose
+    # Install curl for downloading docker-compose
+    - apt-get update && apt-get install -y curl
+    # Download docker-compose binary
+    - curl -L "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+    - chmod +x /usr/local/bin/docker-compose
     # Create screenshots folder
     - mkdir -p cypress/screenshots
     # Start services with docker-compose
-    - PATH=$HOME/.local/bin:$PATH docker-compose up -d
+    - docker-compose up -d
     # Run Cypress tests in the cypress-tests container
-    - PATH=$HOME/.local/bin:$PATH docker-compose exec -T cypress npx cypress run --browser chrome --config-file /tahoe-tests/cypress/cypress.config.js
+    - docker-compose exec -T cypress npx cypress run --browser chrome --config-file /tahoe-tests/cypress/cypress.config.js
     # Wait for container to finish
     - docker wait cypress-tests
     # Copy screenshots to host
@@ -162,7 +163,7 @@ test-cypress-dynamic:
     - bash ./scripts/append_env.sh
     - npm ci
   after_script:
-    - PATH=$HOME/.local/bin:$PATH docker-compose down --remove-orphans
+    - docker-compose down --remove-orphans
 
 test-cypress-static:
   stage: cypress
