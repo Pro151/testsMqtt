@@ -111,6 +111,7 @@ test-le-integration-static:
 
 test-cypress-dynamic:
   stage: cypress
+  image: almeidh/ide:cypress  # Match the image from your log
   variables:
     DOCKER_HOST: 'tcp://docker:2375'
     DOCKER_TLS_CERTDIR: ''
@@ -125,8 +126,8 @@ test-cypress-dynamic:
     - name: docker:dind
       command: ['--tls=false']
   script:
-    # Install docker-compose
-    - apk add --no-cache py3-pip
+    # Install dependencies for docker-compose (assuming Debian/Ubuntu-based image)
+    - apt-get update && apt-get install -y python3-pip
     - pip3 install docker-compose
     # Create screenshots folder
     - mkdir -p cypress/screenshots
@@ -189,7 +190,7 @@ test-cypress-static:
     - npm ci
   after_script:
     - node ./lib/slack.js cypress
-    
+
 test-stresser-static:
   extends: test-base
   image: docker:latest
