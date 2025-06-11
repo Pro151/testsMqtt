@@ -108,7 +108,7 @@ test-le-integration-static:
     - npm run unzip
   script:
     - npm run le:integration
-    
+
 test-cypress-dynamic:
   stage: cypress
   image: almeidh/ide:cypress
@@ -126,32 +126,34 @@ test-cypress-dynamic:
     - name: docker:dind
       command: ['--tls=false']
   script:
-    # Install curl for downloading docker-compose
+    # Install curl and remove duplicate apt source
     - apt-get update && apt-get install -y curl
-    # Download docker-compose binary
+    - rm -f /etc/apt/sources.list.d/microsoft-edge.list
+    - apt-get update
+    # Install docker-compose binary
     - curl -L "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
     - chmod +x /usr/local/bin/docker-compose
     # Create screenshots folder
     - mkdir -p cypress/screenshots
     # Start services with docker-compose
-    - docker-compose up -d
+    - docker-compose -f docker/docker-compose.yml up -d
     # Run Cypress tests in the cypress-tests container
-    - docker-compose exec -T cypress npx cypress run --browser chrome --config-file /tahoe-tests/cypress/cypress.config.js
+    - docker-compose -f docker/docker-compose.yml exec -T cypress npx cypress/cypress run --browser chrome --config-file /tahoe-tests/cypress/cypress.config.js.js
     # Wait for container to finish
     - docker wait cypress-tests
     # Copy screenshots to host
     - docker cp cypress-tests:/tahoe-tests/cypress/screenshots ./cypress/screenshots
     # Run custom script (if it does reporting or additional processing)
-    - npm run tc:ui
+    - npm run cypress:ui
   artifacts:
-    untracked: false
-    when: on_failure
+    untracked: true
+    when: always
     expire_in: '7 days'
     paths:
       - reports/cy.custom.json
       - reports/cy.results.html
       - cypress/screenshots
-      - reports/cy-dynamic
+      - reports/cypress-scripts
   rules:
     - if: $CYPRESS == "dynamic"
       when: always
@@ -159,11 +161,11 @@ test-cypress-dynamic:
       when: always
     - when: never
   before_script:
-    - cp ./docker/.env-template ./.env
-    - bash ./scripts/append_env.sh
+    - cp ./docker/.env
+    - bash ./cypress/append_env.sh
     - npm ci
   after_script:
-    - docker-compose down --remove-orphans
+    - docker-compose -f docker/docker-compose.yml down --remove-orphans
 
 test-cypress-static:
   stage: cypress
