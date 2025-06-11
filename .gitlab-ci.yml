@@ -111,7 +111,6 @@ test-le-integration-static:
 
 test-cypress-dynamic:
   stage: cypress
-  image: almeidh/ide:cypress
   variables:
     DOCKER_HOST: 'tcp://docker:2375'
     DOCKER_TLS_CERTDIR: ''
@@ -126,34 +125,16 @@ test-cypress-dynamic:
     - name: docker:dind
       command: ['--tls=false']
   script:
-    # Install curl and remove duplicate apt source
-    - apt-get update && apt-get install -y curl
-    - rm -f /etc/apt/sources.list.d/microsoft-edge.list
-    - apt-get update
-    # Install docker-compose binary
-    - curl -L "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-    - chmod +x /usr/local/bin/docker-compose
-    # Create screenshots folder
-    - mkdir -p cypress/screenshots
-    # Start services with docker-compose
-    - docker-compose -f docker/docker-compose.yml up -d
-    # Run Cypress tests in the cypress-tests container
-    - docker-compose -f docker/docker-compose.yml exec -T cypress npx cypress/cypress run --browser chrome --config-file /tahoe-tests/cypress/cypress.config.js.js
-    # Wait for container to finish
-    - docker wait cypress-tests
-    # Copy screenshots to host
-    - docker cp cypress-tests:/tahoe-tests/cypress/screenshots ./cypress/screenshots
-    # Run custom script (if it does reporting or additional processing)
-    - npm run cypress:ui
+    - npm run tc:ui
   artifacts:
-    untracked: true
-    when: always
+    untracked: false
+    when: on_failure
     expire_in: '7 days'
     paths:
       - reports/cy.custom.json
       - reports/cy.results.html
       - cypress/screenshots
-      - reports/cypress-scripts
+      - reports/cy-dynamic
   rules:
     - if: $CYPRESS == "dynamic"
       when: always
@@ -161,11 +142,9 @@ test-cypress-dynamic:
       when: always
     - when: never
   before_script:
-    - cp ./docker/.env
-    - bash ./cypress/append_env.sh
+    - cp ./docker/.env-template ./.env
+    - bash ./scripts/append_env.sh
     - npm ci
-  after_script:
-    - docker-compose -f docker/docker-compose.yml down --remove-orphans
 
 test-cypress-static:
   stage: cypress

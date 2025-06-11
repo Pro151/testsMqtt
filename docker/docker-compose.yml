@@ -257,5 +257,25 @@ services:
     ports:
       - '9092:9092'
 
+  cypress:
+    image: cypress/included:13.13.0
+    container_name: cypress-tests
+    depends_on:
+      - tahoe-ui
+    environment:
+      - CYPRESS_baseUrl=https://ui:443
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - TEST_URL=https://tahoe-ui:443
+      - TEST_USERNAME=admin
+      - TEST_PASSWORD=${TEST_PASSWORD}
+    volumes:
+      - ./cypress:/tahoe-tests/cypress
+      - ./cypress/screenshots:/tahoe-tests/cypress/screenshots
+    working_dir: /tahoe-tests/cypress
+    entrypoint: ["npx", "cypress", "run"]
+    command: ["--browser", "chrome", "--config-file", "/tahoe-tests/cypress/cypress.config.js", "--env", "TEST_URL=https://ui:443"]
+    networks:
+      - custom-tahoe
+
 networks:
   custom-tahoe:
