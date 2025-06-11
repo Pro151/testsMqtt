@@ -125,7 +125,12 @@ test-cypress-dynamic:
     - name: docker:dind
       command: ['--tls=false']
   script:
-    - npm run tc:ui
+    - mkdir -p cypress/screenshots  # Create screenshots folder
+    - docker-compose up -d  # Start services (including cypress)
+    - docker-compose exec -T cypress npx cypress run --browser chrome --config-file /tahoe-tests/cypress/cypress.config.js
+    - docker wait cypress-tests  # Wait for container to finish
+    - docker cp cypress-tests:/tahoe-tests/cypress/screenshots ./cypress/screenshots  # Copy screenshots
+    - npm run tc:ui  # Run your custom script (if it does additional processing)
   artifacts:
     untracked: false
     when: on_failure
@@ -145,6 +150,8 @@ test-cypress-dynamic:
     - cp ./docker/.env-template ./.env
     - bash ./scripts/append_env.sh
     - npm ci
+  after_script:
+    - docker-compose down --remove-orphans  # Cleanup after copying screenshots
 
 test-cypress-static:
   stage: cypress

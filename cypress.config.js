@@ -95,7 +95,7 @@ export default defineConfig({
     viewportHeight: 900,
     numTestsKeptInMemory: 1,
     defaultCommandTimeout: 20000,
-    screenshotOnRunFailure: false,
+    screenshotOnRunFailure: true,
     experimentalMemoryManagement: true,
     env: {
       ...process.env,
