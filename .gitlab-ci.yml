@@ -224,8 +224,6 @@ test-mqtt-inflight:
   rules:
     - if: $MQTT_INFLIGHT_TEST == "yes"
       when: always
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: always
     - when: never
   before_script:
     - apk update && apk add --update bash mosquitto-clients

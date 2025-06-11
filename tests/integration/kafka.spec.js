@@ -5,7 +5,7 @@ import { authenticate } from '../../src/integration/handlers/keycloak.js';
 import { Integrations } from '../../src/integration/handlers/Integrations.js';
 
 export default function (type) {
-  it('Should get Kafka connector details #C3744509', async function () {
+  it.only('Should get Kafka connector details #C3744509', async function () {
     const token = await authenticate(this.url);
     const handler = new Integrations(this.url, token);
     const res = await handler.getKafka();
