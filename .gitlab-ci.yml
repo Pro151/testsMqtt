@@ -125,12 +125,21 @@ test-cypress-dynamic:
     - name: docker:dind
       command: ['--tls=false']
   script:
-    - mkdir -p cypress/screenshots  # Create screenshots folder
-    - docker-compose up -d  # Start services (including cypress)
+    # Install docker-compose
+    - apk add --no-cache py3-pip
+    - pip3 install docker-compose
+    # Create screenshots folder
+    - mkdir -p cypress/screenshots
+    # Start services with docker-compose
+    - docker-compose up -d
+    # Run Cypress tests in the cypress-tests container
     - docker-compose exec -T cypress npx cypress run --browser chrome --config-file /tahoe-tests/cypress/cypress.config.js
-    - docker wait cypress-tests  # Wait for container to finish
-    - docker cp cypress-tests:/tahoe-tests/cypress/screenshots ./cypress/screenshots  # Copy screenshots
-    - npm run tc:ui  # Run your custom script (if it does additional processing)
+    # Wait for container to finish
+    - docker wait cypress-tests
+    # Copy screenshots to host
+    - docker cp cypress-tests:/tahoe-tests/cypress/screenshots ./cypress/screenshots
+    # Run custom script (if it does reporting or additional processing)
+    - npm run tc:ui
   artifacts:
     untracked: false
     when: on_failure
@@ -151,7 +160,7 @@ test-cypress-dynamic:
     - bash ./scripts/append_env.sh
     - npm ci
   after_script:
-    - docker-compose down --remove-orphans  # Cleanup after copying screenshots
+    - docker-compose down --remove-orphans
 
 test-cypress-static:
   stage: cypress
@@ -180,7 +189,7 @@ test-cypress-static:
     - npm ci
   after_script:
     - node ./lib/slack.js cypress
-
+    
 test-stresser-static:
   extends: test-base
   image: docker:latest
