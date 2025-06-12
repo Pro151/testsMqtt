@@ -202,6 +202,64 @@ test-stresser-static:
     expire_in: '7 days'
     paths:
       - reports/stress.log
+
+test-mqtt-inflight:
+  extends: test-base
+  image: node:20-alpine
+  services:
+    - name: eclipse-mosquitto:latest
+      alias: mqtt-broker
+  variables:
+    MQTT_INFLIGHT_BROKER: $MQTT_INFLIGHT_BROKER
+    MQTT_INFLIGHT_TOPIC: $MQTT_INFLIGHT_TOPIC
+    MQTT_INFLIGHT_USERNAME: $MQTT_INFLIGHT_USERNAME
+    MQTT_INFLIGHT_PASSWORD: $MQTT_INFLIGHT_PASSWORD
+    MQTT_INFLIGHT_SESSION_EXPIRY: $MQTT_INFLIGHT_SESSION_EXPIRY
+    MQTT_INFLIGHT_PUBLISHERS: $MQTT_INFLIGHT_PUBLISHERS
+    MQTT_INFLIGHT_SUBS: $MQTT_INFLIGHT_SUBS
+    MQTT_INFLIGHT_MAX_INFLIGHT: $MQTT_INFLIGHT_MAX_INFLIGHT
+    MQTT_INFLIGHT_QOS: $MQTT_INFLIGHT_QOS
+    MQTT_INFLIGHT_MESSAGES_PER_PUB: $MQTT_INFLIGHT_MESSAGES_PER_PUB
+    MQTT_INFLIGHT_STORE_QOS0: 'true'
+  rules:
+    - if: $MQTT_INFLIGHT_TEST == "yes"
+      when: always
+    - when: never
+  before_script:
+    - apk update && apk add --update bash mosquitto-clients
+    - mkdir -p reports
+    - rm -f package.json package-lock.json
+    - npm init es6 -y
+    - npm install csv-parse@5
+    - npm install mqtt axios yargs underscore json2csv dotenv
+  script:
+    - echo "Listing reports directory before script:"
+    - ls -la reports/ || echo "Reports directory not found"
+    - node ./scripts/inflightMqtt.js \
+      --brokerUrl $MQTT_INFLIGHT_BROKER \
+      --topic $MQTT_INFLIGHT_TOPIC \
+      --username $MQTT_INFLIGHT_USERNAME \
+      --password $MQTT_INFLIGHT_PASSWORD \
+      --sessionExpiry $MQTT_INFLIGHT_SESSION_EXPIRY \
+      --numPublishers $MQTT_INFLIGHT_PUBLISHERS \
+      --numSubscribers $MQTT_INFLIGHT_SUBS \
+      --maxInflight $MQTT_INFLIGHT_MAX_INFLIGHT \
+      --qos $MQTT_INFLIGHT_QOS \
+      --numMessages $MQTT_INFLIGHT_MESSAGES_PER_PUB \
+      --storeQoS0 $MQTT_INFLIGHT_STORE_QOS0
+    - echo "Listing reports directory after script:"
+    - ls -la reports/ || echo "Reports directory not found"
+  artifacts:
+    untracked: false
+    when: always
+    expire_in: '7 days'
+    paths:
+      - reports/custom_report.csv
+      - reports/*.log
+      - reports/results.xml
+  after_script:
+    - node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
+
 new-relic-exporter:
   stage: .post
   inherit:

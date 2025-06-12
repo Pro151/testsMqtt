@@ -5,7 +5,6 @@ node_modules
 
 # === Specific Rules ===
 videos
-screenshots
 cy-dynamic
 downloads.htm
 debug.feature
@@ -20,6 +19,7 @@ cy.results.json
 cy.custom.json
 cy.results.html
 cy.results.ndjson
+logs
 
 # === Docker Specific Rules ===
 de-data
