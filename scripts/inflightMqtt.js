@@ -76,7 +76,7 @@ function parseArgs() {
     })
     .option('numPublishers', {
       type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_NUM_PUBLISHERS, 10) || 1,
+      default: parseInt(process.env.MQTT_INFLIGHT_PUBLISHERS, 10) || 1,
       description: 'Number of publishers'
     })
     .option('numSubscribers', {
@@ -113,7 +113,7 @@ function parseArgs() {
     MQTT_INFLIGHT_TOPIC: process.env.MQTT_INFLIGHT_TOPIC,
     MQTT_INFLIGHT_USERNAME: process.env.MQTT_INFLIGHT_USERNAME,
     MQTT_INFLIGHT_SESSION_EXPIRY: process.env.MQTT_INFLIGHT_SESSION_EXPIRY,
-    MQTT_INFLIGHT_NUM_PUBLISHERS: process.env.MQTT_INFLIGHT_NUM_PUBLISHERS,
+    MQTT_INFLIGHT_PUBLISHERS: process.env.MQTT_INFLIGHT_PUBLISHERS,
     MQTT_INFLIGHT_SUBS: process.env.MQTT_INFLIGHT_SUBS,
     MQTT_INFLIGHT_MAX_INFLIGHT: process.env.MQTT_INFLIGHT_MAX_INFLIGHT,
     MQTT_INFLIGHT_QOS: process.env.MQTT_INFLIGHT_QOS,
