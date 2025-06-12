@@ -96,7 +96,7 @@ function parseArgs() {
     })
     .option('numMessages', {
       type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_NUM_MESSAGES, 10) || 20,
+      default: parseInt(process.env.MQTT_INFLIGHT_MESSAGES_PER_PUB, 10) || 20,
       description: 'Messages per publisher'
     })
     .option('storeQoS0', {
