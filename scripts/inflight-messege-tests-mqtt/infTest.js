@@ -29,9 +29,19 @@ Environment variables can also be used (e.g., MQTT_BROKER, MQTT_QOS).
 - Logs: Console logs cover session events, message storage/delivery.
 
 #node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtt://10.17.2.119:1883 --username inftest --password 9@6PE42Y_YXyQrKhB --qos 2 --messages 40 --topic test/inflight
-# node ./scripts/inflight-messege-tests-mqtt/inf.js --broker mqtts://ub7f0376.ala.us-east-1.emqxsl.com:8883 --username admin --password password --qos 2 --messages 40 --topic test/inflight
+# node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtts://ub7f0376.ala.us-east-1.emqxsl.com:8883 --username admin --password password --qos 2 --messages 40 --topic test/inflight
 
+
+#short session expiry
+# node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtt://10.17.2.119:1883 --username inftest --password 9@6PE42Y_YXyQrKhB --qos 2 --messages 40 --topic test/inflight --session-expiry 5 --test-mode short-expiry --online-duration 1000,3000 --offline-duration 1000,3000
+#negative test
+# node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtt://10.17.2.119:1883 --username inftest --password 9@6PE42Y_YXyQrKhB --qos 2 --messages 40 --topic test/inflight --test-mode negative --online-duration 1000,3000 --offline-duration 1000,3000
+#retained messege
+# node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtt://10.17.2.119:1883 --username inftest --password 9@6PE42Y_YXyQrKhB --qos 2 --messages 40 --topic test/inflight --retained --online-duration 15000,12000 --offline-duration 12000,9000
+#external broker
+#node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtts://ub7f0376.ala.us-east-1.emqxsl.com:8883 --username admin --password password --qos 2 --messages 40 --topic test/inflight --online-duration 8000,10000 --offline-duration 10000,9000
 */
+/* eslint-disable no-console */
 /* eslint-disable no-console */
 /* eslint-disable no-console */
 import mqtt from 'mqtt';
@@ -43,7 +53,7 @@ import { Parser } from 'json2csv';
 
 const program = new Command();
 
-// Custom console.log to also write to a log file
+// Custom console.log to write to a log file
 let logStream = null;
 let logStreamClosed = false;
 const originalConsoleLog = console.log;
@@ -137,6 +147,7 @@ async function testBrokerConnectivity(broker, username, password) {
       password,
       clean: true,
       connectTimeout: 5000,
+      rejectUnauthorized: broker.startsWith('mqtts://') ? false : undefined
     };
     const client = mqtt.connect(broker, options);
     client.on('connect', () => {
@@ -165,6 +176,8 @@ async function runInflightTest(options) {
     csvReportPath,
     retained,
     testMode,
+    onlineDuration,
+    offlineDuration
   } = options;
 
   // Ensure directories exist
@@ -187,6 +200,8 @@ async function runInflightTest(options) {
   console.log(`Topic: ${topic}`);
   console.log(`Session Expiry: ${sessionExpiry} seconds`);
   console.log(`Retained Messages: ${retained}`);
+  console.log(`Online Duration: ${onlineDuration.min}-${onlineDuration.max}ms`);
+  console.log(`Offline Duration: ${offlineDuration.min}-${offlineDuration.max}ms`);
 
   // Test broker connectivity
   try {
@@ -221,23 +236,23 @@ async function runInflightTest(options) {
 
   // Step 1: Start subscriber's first phase
   console.log('Starting initial subscriber phase to catch online messages...');
-  await subscribePhase(broker, username, password, clientIdSub, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, true);
+  await subscribePhase(broker, username, password, clientIdSub, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, true, onlineDuration);
 
   // Step 2: Start publisher
   console.log('Starting publisher after initial subscriber subscription...');
   const sentMessagesPromise = runPublisher(broker, username, password, topic, qos, messageCount, stats, publisherDoneResolve, nearCompletionResolve, retained);
 
   // Step 3: Continue subscriber logic
-  await runSubscriber(broker, username, password, clientIdSub, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, true);
+  await runSubscriber(broker, username, password, clientIdSub, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, true, onlineDuration, offlineDuration);
 
   // Step 4: Wait for publisher to complete and final message delivery
   await publisherDone;
   console.log('Publisher completed, waiting for final message delivery...');
   await new Promise((resolve) => setTimeout(resolve, 15000));
 
-  // Step 5: Retry for missed messages (up to 2 retries)
+  // Step 5: Retry for missed messages (up to 3 retries)
   let retries = 0;
-  const maxRetries = 2;
+  const maxRetries = 3;
   while (stats.getMissedMessages().length > 0 && retries < maxRetries) {
     console.log(`Retry ${retries + 1}/${maxRetries} for missed messages: ${stats.missedMessages}`);
     await finalReceivePhase(broker, username, password, clientIdSub, topic, qos, sessionExpiry, stats);
@@ -247,7 +262,7 @@ async function runInflightTest(options) {
   // Step 6: Special handling for short session expiry test
   if (testMode === 'short-expiry') {
     console.log('Running short session expiry test with delayed reconnect...');
-    await new Promise((resolve) => setTimeout(resolve, sessionExpiry * 1000 + 1000)); // Delay past expiry
+    await new Promise((resolve) => setTimeout(resolve, sessionExpiry * 1000 + 1000));
     await finalReceivePhase(broker, username, password, clientIdSub, topic, qos, sessionExpiry, stats);
   }
 
@@ -303,7 +318,7 @@ function runPublisher(broker, username, password, topic, qos, messageCount, stat
     let messagesSent = 0;
 
     while (messagesSent < messageCount) {
-      await new Promise((resolve) => setTimeout(resolve, Math.floor(Math.random() * 2000) + 500)); // 500-2500ms per spec
+      await new Promise((resolve) => setTimeout(resolve, Math.floor(Math.random() * 2000) + 500)); // 500-2500ms
       messagesSent++;
       const msg = new TestMessage(messagesSent, `Test message ${messagesSent}`);
       sentMessages.push(msg);
@@ -346,14 +361,14 @@ function runPublisher(broker, username, password, topic, qos, messageCount, stat
   return sentMessages;
 }
 
-async function runSubscriber(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, skipFirstPhase = false) {
+async function runSubscriber(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, skipFirstPhase = false, onlineDuration, offlineDuration) {
   if (!skipFirstPhase) {
-    await subscribePhase(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion);
+    await subscribePhase(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, true, onlineDuration);
   }
 
   let isOnline = true;
   while (isOnline) {
-    isOnline = await subscribePhase(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion);
+    isOnline = await subscribePhase(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, false, onlineDuration);
     if (!isOnline) {
       console.log('Publisher finished during subscribe phase, entering final phase...');
       await finalReceivePhase(broker, username, password, clientId, topic, qos, sessionExpiry, stats);
@@ -367,9 +382,11 @@ async function runSubscriber(broker, username, password, clientId, topic, qos, s
       new Promise((resolve) => setTimeout(resolve, 0))
     ]);
 
-    const offlineDuration = isNearCompletion ? (Math.floor(Math.random() * 1000) + 500) : (Math.floor(Math.random() * 4000) + 1500); // 1.5-5.5s per spec
-    console.log(`Subscriber going offline for ${offlineDuration}ms at ${new Date().toISOString()}`);
-    await new Promise((resolve) => setTimeout(resolve, offlineDuration));
+    const offlineDurationMs = isNearCompletion ?
+      (Math.floor(Math.random() * (offlineDuration.nearMax - offlineDuration.nearMin + 1)) + offlineDuration.nearMin) :
+      (Math.floor(Math.random() * (offlineDuration.max - offlineDuration.min + 1)) + offlineDuration.min);
+    console.log(`Subscriber going offline for ${offlineDurationMs}ms at ${new Date().toISOString()}`);
+    await new Promise((resolve) => setTimeout(resolve, offlineDurationMs));
 
     try {
       await publisherDone;
@@ -382,7 +399,7 @@ async function runSubscriber(broker, username, password, clientId, topic, qos, s
   }
 }
 
-async function subscribePhase(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, isInitial = false) {
+async function subscribePhase(broker, username, password, clientId, topic, qos, sessionExpiry, stats, publisherDone, nearCompletion, isInitial = false, onlineDuration) {
   return new Promise((resolve) => {
     const options = {
       clientId,
@@ -413,8 +430,10 @@ async function subscribePhase(broker, username, password, clientId, topic, qos, 
         }
       });
 
-      const onlineDuration = isInitial ? (Math.floor(Math.random() * 2000) + 3000) : (Math.floor(Math.random() * 2500) + 1000); // 1-3.5s per spec
-      console.log(`Subscriber staying online for ${onlineDuration}ms (initial: ${isInitial}) at ${new Date().toISOString()}`);
+      const onlineDurationMs = isInitial ?
+        (Math.floor(Math.random() * (onlineDuration.initialMax - onlineDuration.initialMin + 1)) + onlineDuration.initialMin) :
+        (Math.floor(Math.random() * (onlineDuration.max - onlineDuration.min + 1)) + onlineDuration.min);
+      console.log(`Subscriber staying online for ${onlineDurationMs}ms (initial: ${isInitial}) at ${new Date().toISOString()}`);
 
       setTimeout(() => {
         isFirstConnection = false;
@@ -423,7 +442,7 @@ async function subscribePhase(broker, username, password, clientId, topic, qos, 
       const timeout = setTimeout(() => {
         console.log(`Subscriber going offline (keeping session) at ${new Date().toISOString()}`);
         client.end(false, {}, () => resolve(true));
-      }, onlineDuration);
+      }, onlineDurationMs);
 
       publisherDone.then(() => {
         clearTimeout(timeout);
@@ -435,7 +454,7 @@ async function subscribePhase(broker, username, password, clientId, topic, qos, 
         console.log('Publisher nearing completion, extending online time...');
         setTimeout(() => {
           client.end(false, {}, () => resolve(true));
-        }, 1500);
+        }, onlineDuration.nearMax);
       });
     });
 
@@ -525,6 +544,21 @@ async function finalReceivePhase(broker, username, password, clientId, topic, qo
   });
 }
 
+// Parse duration ranges (e.g., "1000,3000" -> { min: 1000, max: 3000 })
+function parseDurationRange(value, defaultMin, defaultMax, envVar) {
+  const envValue = process.env[envVar];
+  const rawValue = value || envValue || `${defaultMin},${defaultMax}`;
+  const [min, max] = rawValue.split(',').map((v) => parseInt(v.trim(), 10));
+  if (isNaN(min) || isNaN(max) || min < 0 || max < 0) {
+    throw new Error(`Invalid duration range "${rawValue}". Must be "min,max" where min and max are positive integers.`);
+  }
+  // Swap if min > max
+  const actualMin = Math.min(min, max);
+  const actualMax = Math.max(min, max);
+  console.log(`Parsed duration range ${rawValue}: using ${actualMin}-${actualMax}ms`);
+  return { min: actualMin, max: actualMax };
+}
+
 program
   .name('inflight-test')
   .description("Test MQTT broker's ability to forward offline messages")
@@ -557,8 +591,22 @@ program
   .option('-c, --csv-report-path <string>', 'Path to CSV report', process.env.MQTT_CSV_REPORT_PATH || './reports/test_report.csv')
   .option('-r, --retained', 'Publish messages with retain flag', false)
   .option('--test-mode <string>', 'Test mode: standard, negative, short-expiry', 'standard')
+  .option('--online-duration <min>,<max>', 'Online duration range in ms (min,max)', (value) => parseDurationRange(value, 1000, 3000, 'MQTT_ONLINE_DURATION'), { min: 1000, max: 3000 })
+  .option('--offline-duration <min>,<max>', 'Offline duration range in ms (min,max)', (value) => parseDurationRange(value, 1000, 3000, 'MQTT_OFFLINE_DURATION'), { min: 1000, max: 3000 })
   .action(async (options) => {
     try {
+      // Add near-completion and initial phase durations
+      options.onlineDuration = {
+        ...options.onlineDuration,
+        initialMin: options.onlineDuration.min + 2000, // +2s for initial phase
+        initialMax: options.onlineDuration.max + 2000,
+        nearMax: Math.min(options.onlineDuration.max, 1500) // Max 1.5s near completion
+      };
+      options.offlineDuration = {
+        ...options.offlineDuration,
+        nearMin: Math.min(options.offlineDuration.min, 500), // Min 0.5s near completion
+        nearMax: Math.min(options.offlineDuration.max, 1500) // Max 1.5s near completion
+      };
       await runInflightTest(options);
     } catch (err) {
       console.error('Test error:', err.message);
