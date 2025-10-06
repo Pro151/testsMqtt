@@ -40,6 +40,8 @@ Environment variables can also be used (e.g., MQTT_BROKER, MQTT_QOS).
 # node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtt://10.17.2.119:1883 --username inftest --password 9@6PE42Y_YXyQrKhB --qos 2 --messages 40 --topic test/inflight --retained --online-duration 15000,12000 --offline-duration 12000,9000
 #external broker
 #node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker mqtts://ub7f0376.ala.us-east-1.emqxsl.com:8883 --username admin --password password --qos 2 --messages 40 --topic test/inflight --online-duration 8000,10000 --offline-duration 10000,9000
+
+node ./scripts/inflight-messege-tests-mqtt/infTest.js --broker "mqtt://10.17.2.119:1883" --username "inftest" --password "9@6PE42Y_YXyQrKhB" --qos 2 --messages 40 --topic test/inflight --online-duration 2000,3000 --offline-duration 9000,10000 --session-expiry 500
 */
 /* eslint-disable no-console */
 /* eslint-disable no-console */
@@ -318,7 +320,7 @@ function runPublisher(broker, username, password, topic, qos, messageCount, stat
     let messagesSent = 0;
 
     while (messagesSent < messageCount) {
-      await new Promise((resolve) => setTimeout(resolve, Math.floor(Math.random() * 2000) + 500)); // 500-2500ms
+      await new Promise((resolve) => setTimeout(resolve, Math.floor(Math.random() * 20) + 3)); // 500-2500ms
       messagesSent++;
       const msg = new TestMessage(messagesSent, `Test message ${messagesSent}`);
       sentMessages.push(msg);
