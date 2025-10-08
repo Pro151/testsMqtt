@@ -374,19 +374,28 @@ export class Environment {
     log.info(f('Getting reports..'));
 
     const cyStopped = await cyContainer.stop({ remove: false });
-    const tarArchiveStreamScreenshots =
-      await cyStopped.copyArchiveFromContainer(
+
+    let tarArchiveStreamScreenshots;
+    try {
+      tarArchiveStreamScreenshots = await cyStopped.copyArchiveFromContainer(
         '/tahoe-tests/cypress/screenshots'
       );
+    } catch (error) {
+      log.info(f('No screenshots found (expected when all tests pass)'));
+      tarArchiveStreamScreenshots = null;
+    }
+
     const tarArchiveStreamReports = await cyStopped.copyArchiveFromContainer(
       '/tahoe-tests/reports'
     );
     log.info(f('Reports collected. Exracting..'));
 
-    await this._extractTarStreamToDest(
-      tarArchiveStreamScreenshots,
-      path.join(process.cwd(), 'reports', 'cy-dynamic', 'screenshots')
-    );
+    if (tarArchiveStreamScreenshots) {
+      await this._extractTarStreamToDest(
+        tarArchiveStreamScreenshots,
+        path.join(process.cwd(), 'reports', 'cy-dynamic', 'screenshots')
+      );
+    }
     await this._extractTarStreamToDest(
       tarArchiveStreamReports,
       path.join(process.cwd(), 'reports', 'cy-dynamic')
