@@ -214,6 +214,7 @@ jobs:
       UPSTREAM_COMMIT: ${{ github.event.client_payload.upstream_commit || '' }}
       UPSTREAM_REF: ${{ github.event.client_payload.upstream_ref || '' }}
       MQTT_REF: ${{ github.event.client_payload.mqtt_ref || 'develop' }}
+      MQTT_IMAGE: ${{ github.event.client_payload.mqtt_image || 'us-east1-docker.pkg.dev/litmus-public/tahoe-dev/tahoe-mqtt' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
