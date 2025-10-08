@@ -201,45 +201,45 @@ jobs:
   test-integration-upstream-dynamic:
     name: Integration Tests (Upstream Dynamic)
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.upstream == 'true'
+    if: |
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.upstream == 'true') ||
+      github.event_name == 'repository_dispatch'
     env:
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
       UPSTREAM: true
-
+      TYPE: ${{ github.event.client_payload.type || 'merge_request' }}
+      UPSTREAM_MSG: ${{ github.event.client_payload.upstream_msg || '' }}
+      UPSTREAM_COMMIT: ${{ github.event.client_payload.upstream_commit || '' }}
+      UPSTREAM_REF: ${{ github.event.client_payload.upstream_ref || '' }}
+      MQTT_REF: ${{ github.event.client_payload.mqtt_ref || 'develop' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
+        with:
+          ref: ${{ github.event.client_payload.ref || github.ref }}
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: "npm"
-
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential python3
-
       - name: Install dependencies
         run: CXXFLAGS="--std=c++17" npm ci
-
       - name: Setup environment file
         run: cp ./docker/.env-template ./.env
-
       - name: Check available memory
         run: free -g -h -t
-
       - name: Run integration tests with testcontainers
         run: npm run tc:integration
-
       - name: Send Slack notification
         if: always()
         run: node ./lib/slack.js testcontainers
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
         continue-on-error: true
-
       - name: Upload test reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -250,12 +250,17 @@ jobs:
             reports/results.json
             reports/results.xml
           retention-days: 7
+      - name: Publish test results
+        if: always()
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: reports/results.xml
+          check_name: Integration Upstream Test Results
   # --------------------------
   # The rest of the jobs below are present (mirrors from .gitlab-ci.yml)
   # but are NOT triggered automatically on every PR/push. They run only
   # when manually invoked (workflow_dispatch) or via the matching workflow input.
   # --------------------------
-
   test-cypress-static:
     name: test-cypress-static
     runs-on: ubuntu-latest
