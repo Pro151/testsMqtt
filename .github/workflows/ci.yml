@@ -1,0 +1,399 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - '**'
+  workflow_dispatch:
+    inputs:
+      RUN:
+        description: 'Run integration dynamic (yes/no)'
+        required: false
+        default: 'yes'
+      CYPRESS:
+        description: 'Cypress mode (dynamic/static)'
+        required: false
+        default: 'dynamic'
+      UPSTREAM:
+        description: 'Run upstream integration dynamic (true/false)'
+        required: false
+        default: 'false'
+      STRESS:
+        description: 'Run stress tests (yes/no)'
+        required: false
+        default: 'no'
+      MQTT_INFLIGHT_TEST:
+        description: 'Run mqtt inflight (yes/no)'
+        required: false
+        default: 'no'
+      ENVIRONMENT:
+        description: 'Target environment (dynamic/static/integration)'
+        required: false
+        default: 'dynamic'
+
+env:
+  # default environment values; override with repository secrets where needed
+  NODE_TLS_REJECT_UNAUTHORIZED: '0'
+  TEST_USERNAME: 'admin'
+
+jobs:
+  eslint-ci-tests:
+    name: eslint-ci-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install build dependencies (for node-gyp and cppzst)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ build-essential python3 make
+          echo "export CXXFLAGS='-std=c++17'" >> $GITHUB_ENV
+          echo "export CXX=g++" >> $GITHUB_ENV
+          echo "export CPPFLAGS='-std=c++17'" >> $GITHUB_ENV
+
+      - name: Install dependencies
+        env:
+          KAFKAJS_NO_ZSTD: 1
+          CXX: g++
+          CXXFLAGS: "-std=c++17"
+          CPPFLAGS: "-std=c++17"
+        run: npm ci --legacy-peer-deps
+
+      - name: Run ESLint
+        run: npm run lint:check
+
+      - name: Upload lint logs on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: eslint-logs
+          path: reports/*.log
+          retention-days: 7
+
+
+  test-integration-dynamic:
+    name: test-integration-dynamic
+    runs-on: ubuntu-latest
+    needs: eslint-ci-tests
+    if: ${{ always() }}         # run even if lint failed
+    env:
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
+      TEST_USERNAME: 'admin'
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      TEST_URL: ${{ secrets.TEST_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install build deps (like GitLab did)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3
+
+      - name: Install JS deps
+        run: CXXFLAGS="--std=c++17" npm ci
+
+      - name: Setup environment file
+        run: cp ./docker/.env-template ./.env
+
+      - name: Check memory (for debugging)
+        run: free -g -h -t
+
+      - name: Run integration tests with testcontainers
+        run: npm run tc:integration
+
+      - name: Upload test reports on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            reports/*.log
+            reports/results.json
+            reports/results.xml
+          retention-days: 7
+
+      - name: Publish test results (JUnit)
+        if: ${{ always() }}
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: reports/results.xml
+          check_name: Integration Test Results
+
+  test-cypress-dynamic:
+        runs-on: ubuntu-latest
+        if: github.event.inputs.cypress_mode == 'dynamic' || github.event.inputs.cypress_mode == '' || github.event_name == 'pull_request'
+        env:
+          NODE_TLS_REJECT_UNAUTHORIZED: 0
+          ENVIRONMENT: dynamic
+          TEST_URL: https://ui:443
+          TEST_USERNAME: admin
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+        steps:
+          - name: Checkout code
+            uses: actions/checkout@v4
+
+          - name: Setup Node.js
+            uses: actions/setup-node@v4
+            with:
+              node-version: '20'
+              cache: 'npm'
+
+          - name: Install build dependencies
+            run: |
+              sudo apt-get update
+              sudo apt-get install -y build-essential python3
+
+          - name: Setup environment file
+            run: |
+              cp ./docker/.env-template ./.env
+              bash ./scripts/append_env.sh
+
+          - name: Install dependencies
+            run: CXXFLAGS="--std=c++17" npm ci
+
+          - name: Run Cypress UI tests with testcontainers
+            run: npm run tc:ui
+
+          - name: Upload test reports on failure
+            if: failure()
+            uses: actions/upload-artifact@v4
+            with:
+              name: cypress-dynamic-reports
+              path: |
+                reports/cy.custom.json
+                reports/cy.results.html
+                cypress/screenshots
+                reports/cy-dynamic
+              retention-days: 7
+  # Upstream integration job — run only for PRs (or pushes) targeting develop/main.
+  # It will run after test-integration-dynamic and will run even if upstream job or prior job failed.
+  test-integration-upstream-dynamic:
+    name: test-integration-upstream-dynamic
+    runs-on: ubuntu-latest
+    needs: test-integration-dynamic
+    if: ${{ (
+            (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || github.event.pull_request.base.ref == 'main'))
+            ||
+            (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/develop') || startsWith(github.ref, 'refs/heads/main')))
+          ) }}
+    env:
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
+      TEST_USERNAME: 'admin'
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      TEST_URL: ${{ secrets.TEST_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3
+
+      - name: Install dependencies
+        run: CXXFLAGS="--std=c++17" npm ci
+
+      - name: Setup environment file
+        run: cp ./docker/.env-template ./.env
+
+      - name: Run upstream validation (same as integration)
+        run: npm run tc:integration
+
+      - name: Post to Slack (as in GitLab after_script)
+        if: ${{ always() }}
+        run: node ./lib/slack.js testcontainers
+
+      - name: Upload upstream reports on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-integration-report
+          path: |
+            reports/*.log
+            reports/results.xml
+          retention-days: 7
+
+  # --------------------------
+  # The rest of the jobs below are present (mirrors from .gitlab-ci.yml)
+  # but are NOT triggered automatically on every PR/push. They run only
+  # when manually invoked (workflow_dispatch) or via the matching workflow input.
+  # --------------------------
+
+  test-cypress-static:
+    name: test-cypress-static
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.CYPRESS == 'static' || github.event.inputs.ENVIRONMENT == 'static') }}
+    env:
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
+      TEST_URL: ${{ secrets.TEST_URL }}
+      TEST_USERNAME: 'admin'
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install deps
+        run: npm ci
+      - name: Run static cypress tests
+        run: |
+          export XDG_RUNTIME_DIR=/tmp/users/$(id -u)
+          npm run test:ui
+      - name: Notify Slack
+        if: ${{ always() }}
+        run: node ./lib/slack.js cypress
+
+  test-stresser-static:
+    name: test-stresser-static
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.STRESS == 'yes' }}
+    env:
+      RAMPUP_DELAY: '1s'
+      RAMPUP_SIZE: '10'
+      REQUEST_TIMEOUT: '20s'
+      GLOBAL_TIMEOUT: '300s'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install small runtime deps (alpine-like in Ubuntu)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nodejs npm
+      - name: Prepare stress job
+        run: |
+          rm -f package.json package-lock.json
+          npm init -y
+          npm install --save-dev axios underscore dotenv
+      - name: Run stress script
+        run: bash ./scripts/stress.sh --host $HOST --username $USERNAME --password $PASSWORD --clients $CLIENTS --msgs $MSGS --qos $QOS >> ./reports/stress.log
+      - name: Upload stresser report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-report
+          path: reports/stress.log
+          retention-days: 7
+      - name: Slack notify
+        if: ${{ always() }}
+        run: node ./lib/slack.js mqtt-stresser
+
+  test-mqtt-inflight:
+    name: test-mqtt-inflight
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.MQTT_INFLIGHT_TEST == 'yes' }}
+    env:
+      MQTT_INFLIGHT_BROKER: ${{ secrets.MQTT_INFLIGHT_BROKER }}
+      MQTT_INFLIGHT_TOPIC: ${{ secrets.MQTT_INFLIGHT_TOPIC }}
+      MQTT_INFLIGHT_USERNAME: ${{ secrets.MQTT_INFLIGHT_USERNAME }}
+      MQTT_INFLIGHT_PASSWORD: ${{ secrets.MQTT_INFLIGHT_PASSWORD }}
+      MQTT_INFLIGHT_SESSION_EXPIRY: ${{ secrets.MQTT_INFLIGHT_SESSION_EXPIRY }}
+      MQTT_INFLIGHT_PUBLISHERS: ${{ secrets.MQTT_INFLIGHT_PUBLISHERS }}
+      MQTT_INFLIGHT_SUBS: ${{ secrets.MQTT_INFLIGHT_SUBS }}
+      MQTT_INFLIGHT_MAX_INFLIGHT: ${{ secrets.MQTT_INFLIGHT_MAX_INFLIGHT }}
+      MQTT_INFLIGHT_QOS: ${{ secrets.MQTT_INFLIGHT_QOS }}
+      MQTT_INFLIGHT_MESSAGES_PER_PUB: ${{ secrets.MQTT_INFLIGHT_MESSAGES_PER_PUB }}
+      MQTT_INFLIGHT_STORE_QOS0: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mosquitto-clients
+          mkdir -p reports
+          rm -f package.json package-lock.json
+          npm init -y
+          npm install csv-parse@5
+          npm install mqtt axios yargs underscore json2csv dotenv
+      - name: Run mqtt inflight script
+        run: |
+          echo "Listing reports directory before script:"
+          ls -la reports/ || echo "Reports directory not found"
+          node ./scripts/inflightMqtt.js \
+            --brokerUrl $MQTT_INFLIGHT_BROKER \
+            --topic $MQTT_INFLIGHT_TOPIC \
+            --username $MQTT_INFLIGHT_USERNAME \
+            --password $MQTT_INFLIGHT_PASSWORD \
+            --sessionExpiry $MQTT_INFLIGHT_SESSION_EXPIRY \
+            --numPublishers $MQTT_INFLIGHT_PUBLISHERS \
+            --numSubscribers $MQTT_INFLIGHT_SUBS \
+            --maxInflight $MQTT_INFLIGHT_MAX_INFLIGHT \
+            --qos $MQTT_INFLIGHT_QOS \
+            --numMessages $MQTT_INFLIGHT_MESSAGES_PER_PUB \
+            --storeQoS0 $MQTT_INFLIGHT_STORE_QOS0
+          echo "Listing reports directory after script:"
+          ls -la reports/ || echo "Reports directory not found"
+      - name: Upload inflight reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mqtt-inflight-reports
+          path: |
+            reports/custom_report.csv
+            reports/*.log
+            reports/results.xml
+          retention-days: 7
+      - name: Slack notify
+        if: ${{ always() }}
+        run: |
+          node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
+
+  test-le-integration-static:
+    name: test-le-integration-static
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ENVIRONMENT == 'integration' }}
+    env:
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
+      TEST_URL: ${{ secrets.TEST_URL }}
+      LE_TEST_URL: ${{ secrets.LE_TEST_URL }}
+      TEST_USERNAME: 'admin'
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      CUSTOM_KEYCLOAK_PASSWORD: ${{ secrets.CUSTOM_KEYCLOAK_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Unzip and deps
+        run: |
+          npm run unzip
+          npm ci
+      - name: Run LE integration tests
+        run: npm run le:integration
+      - name: Slack notify
+        if: ${{ always() }}
+        run: node ./lib/slack.js testcontainers-static
+
+  new-relic-exporter:
+    name: new-relic-exporter
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger New Relic exporter template (mirror)
+        run: |
+          echo "This job should call the external template in gitlab. In GitHub you can implement the export functionality here or"
+          echo "call an external repository via API if needed."

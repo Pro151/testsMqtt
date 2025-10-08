@@ -24,7 +24,7 @@ class SideNav {
   }
 
   getSubMenuItem(item) {
-    return cy.xpath(`//span[text()="${item}"]/ancestor::mat-list-item`);
+    return cy.xpath(`//span[normalize-space(text())="${item}"]/ancestor::mat-list-item`);
   }
 }
 
