@@ -137,69 +137,25 @@ jobs:
           check_name: Integration Test Results
 
   test-cypress-dynamic:
-        runs-on: ubuntu-latest
-        if: github.event.inputs.cypress_mode == 'dynamic' || github.event.inputs.cypress_mode == '' || github.event_name == 'pull_request'
-        env:
-          NODE_TLS_REJECT_UNAUTHORIZED: 0
-          ENVIRONMENT: dynamic
-          TEST_URL: https://ui:443
-          TEST_USERNAME: admin
-          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-        steps:
-          - name: Checkout code
-            uses: actions/checkout@v4
-
-          - name: Setup Node.js
-            uses: actions/setup-node@v4
-            with:
-              node-version: '20'
-              cache: 'npm'
-
-          - name: Install build dependencies
-            run: |
-              sudo apt-get update
-              sudo apt-get install -y build-essential python3
-
-          - name: Setup environment file
-            run: |
-              cp ./docker/.env-template ./.env
-              bash ./scripts/append_env.sh
-
-          - name: Install dependencies
-            run: CXXFLAGS="--std=c++17" npm ci
-
-          - name: Run Cypress UI tests with testcontainers
-            run: npm run tc:ui
-
-          - name: Upload test reports on failure
-            if: failure()
-            uses: actions/upload-artifact@v4
-            with:
-              name: cypress-dynamic-reports
-              path: |
-                reports/cy.custom.json
-                reports/cy.results.html
-                cypress/screenshots
-                reports/cy-dynamic
-              retention-days: 7
-  # Upstream integration job — run only for PRs (or pushes) targeting develop/main.
-  # It will run after test-integration-dynamic and will run even if upstream job or prior job failed.
-  test-integration-upstream-dynamic:
-    name: test-integration-upstream-dynamic
+    name: Cypress Tests (Dynamic)
     runs-on: ubuntu-latest
     needs: test-integration-dynamic
-    if: ${{ (
-            (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || github.event.pull_request.base.ref == 'main'))
-            ||
-            (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/develop') || startsWith(github.ref, 'refs/heads/main')))
-          ) }}
+    if: |
+      (success() || failure()) &&
+      (github.event_name == 'pull_request' || github.event_name == 'push')
     env:
-      NODE_TLS_REJECT_UNAUTHORIZED: '0'
-      TEST_USERNAME: 'admin'
+      ENVIRONMENT: dynamic
+      TEST_URL: 'https://ui:443'
+      TEST_USERNAME: admin
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-      TEST_URL: ${{ secrets.TEST_URL }}
+      KAFKA_URL: ${{ secrets.KAFKA_URL }}
+      KAFKA_USERNAME: ${{ secrets.KAFKA_USERNAME }}
+      KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
+      KAFKA_TOPIC: ${{ secrets.KAFKA_TOPIC }}
+      NODE_TLS_REJECT_UNAUTHORIZED: 0
+
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -208,7 +164,60 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      - name: Install build deps
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3
+
+      - name: Setup environment file
+        env:
+          KAFKA_URL: ${{ secrets.KAFKA_URL }}
+          KAFKA_USERNAME: ${{ secrets.KAFKA_USERNAME }}
+          KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
+          KAFKA_TOPIC: ${{ secrets.KAFKA_TOPIC }}
+        run: |
+          cp ./docker/.env-template ./.env
+          bash ./scripts/append_env.sh
+
+      - name: Install dependencies
+        run: CXXFLAGS="--std=c++17" npm ci
+
+      - name: Check available memory
+        run: free -g -h -t
+
+      - name: Run Cypress tests with testcontainers
+        run: npm run tc:ui
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-dynamic-reports
+          path: |
+            reports/cy.custom.json
+            reports/cy.results.html
+            cypress/screenshots
+          retention-days: 7
+
+  test-integration-upstream-dynamic:
+    name: Integration Tests (Upstream Dynamic)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.upstream == 'true'
+    env:
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      UPSTREAM: true
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential python3
@@ -219,23 +228,29 @@ jobs:
       - name: Setup environment file
         run: cp ./docker/.env-template ./.env
 
-      - name: Run upstream validation (same as integration)
+      - name: Check available memory
+        run: free -g -h -t
+
+      - name: Run integration tests with testcontainers
         run: npm run tc:integration
 
-      - name: Post to Slack (as in GitLab after_script)
-        if: ${{ always() }}
+      - name: Send Slack notification
+        if: always()
         run: node ./lib/slack.js testcontainers
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+        continue-on-error: true
 
-      - name: Upload upstream reports on failure
-        if: ${{ failure() }}
+      - name: Upload test reports on failure
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: upstream-integration-report
+          name: integration-upstream-reports
           path: |
             reports/*.log
+            reports/results.json
             reports/results.xml
           retention-days: 7
-
   # --------------------------
   # The rest of the jobs below are present (mirrors from .gitlab-ci.yml)
   # but are NOT triggered automatically on every PR/push. They run only
