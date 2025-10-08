@@ -220,8 +220,9 @@ export class Environment {
   };
 
   _migrationContainer = async function (network) {
-    const tag = this._evalMQTTImageVersion();
-    const image = `${MQTT_IMAGE}:${tag}`;
+    const image = process.env.MQTT_IMAGE 
+      ? process.env.MQTT_IMAGE 
+      : `${MQTT_IMAGE}:${this._evalMQTTImageVersion()}`;
     const connection = `postgres://${process.env.MQTT_ADMIN_USER}:${process.env.MQTT_ADMIN_PASSWORD}@postgres:5432/${process.env.MQTT_DB}?search_path=${process.env.MQTT_SCHEMA}&sslmode=disable`;
     log.debug(f(connection));
 
@@ -259,8 +260,9 @@ export class Environment {
   };
 
   _mqttContainer = async function (network) {
-    const tag = this._evalMQTTImageVersion();
-    const image = `${MQTT_IMAGE}:${tag}`;
+    const image = process.env.MQTT_IMAGE 
+      ? process.env.MQTT_IMAGE 
+      : `${MQTT_IMAGE}:${this._evalMQTTImageVersion()}`;
     const connection = `postgres://${process.env.MQTT_ADMIN_USER}:${process.env.MQTT_ADMIN_PASSWORD}@postgres:5432/${process.env.MQTT_DB}?search_path=${process.env.MQTT_SCHEMA}&sslmode=disable`;
 
     return new GenericContainer(image)
