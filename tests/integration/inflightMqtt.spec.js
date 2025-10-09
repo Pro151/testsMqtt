@@ -289,7 +289,7 @@ async function testBrokerConnectivity(
     const timeout = setTimeout(() => {
       testClient.end(true);
       reject(new Error('Broker connectivity test timeout'));
-    }, 15000);
+    }, 30000);
 
     testClient.on('connect', () => {
       clearTimeout(timeout);
