@@ -1,9 +1,6 @@
 /* eslint-disable no-console */
 import * as chai from 'chai';
 import mqtt from 'mqtt';
-import { existsSync, mkdirSync } from 'fs';
-import fs from 'fs/promises';
-import { Parser } from 'json2csv';
 import { unwrap } from '../../common/helper.js';
 
 const expect = chai.expect;
@@ -359,8 +356,7 @@ export default function testInflightMqtt() {
       numMessages: 10,
       storeQoS0: true,
       protocolVersion: 5,
-      validateProtocolFeatures: true,
-      csvReportPath: './reports/custom_report.csv'
+      validateProtocolFeatures: true
     };
 
     const {
@@ -373,17 +369,8 @@ export default function testInflightMqtt() {
       numMessages,
       storeQoS0,
       protocolVersion,
-      validateProtocolFeatures,
-      csvReportPath
+      validateProtocolFeatures
     } = config;
-
-    const ensureDir = (filePath) => {
-      const dir = filePath.substring(0, filePath.lastIndexOf('/'));
-      if (dir && !existsSync(dir)) {
-        mkdirSync(dir, { recursive: true });
-      }
-    };
-    ensureDir(csvReportPath);
 
     const mqttUrl = this.mqttUrl;
 
@@ -980,79 +967,6 @@ export default function testInflightMqtt() {
         allMessagesReceivedByAll ? 'Pass' : 'Fail'
       );
 
-      try {
-        console.log('\nGenerating enhanced CSV report...');
-
-        const enhancedResults = sentMessagesList.map((sentMsg, index) => {
-          const msgId = index + 1;
-          const receivedBy = [];
-
-          Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
-            if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
-              if (receivedMessagesBySubscriber[subId].has(sentMsg)) {
-                receivedBy.push(subId);
-              }
-            }
-          });
-
-          const receiveCount = messageReceiveCount.get(sentMsg) || 0;
-          const isDuplicate = duplicateMessageIds.has(sentMsg);
-          const expectedReceivers = newSubscribers.length;
-          const status =
-            receivedBy.length === expectedReceivers
-              ? 'PASS'
-              : receivedBy.length > 0
-              ? 'PARTIAL'
-              : 'FAIL';
-
-          return {
-            'Message Number': msgId,
-            'Sent Message': sentMsg,
-            'Expected Receivers': expectedReceivers,
-            'Actual Receivers': receivedBy.length,
-            'Receive Count': receiveCount,
-            Status: isDuplicate ? `${status}-DUP` : status,
-            'Duplicate Count': isDuplicate
-              ? receiveCount - receivedBy.length
-              : 0,
-            'Subscriber Details':
-              receivedBy.slice(0, 3).join(';') +
-              (receivedBy.length > 3 ? '...' : '')
-          };
-        });
-
-        const enhancedFields = [
-          'Message Number',
-          'Sent Message',
-          'Expected Receivers',
-          'Actual Receivers',
-          'Receive Count',
-          'Status',
-          'Duplicate Count',
-          'Subscriber Details'
-        ];
-        const csvParser = new Parser({ fields: enhancedFields });
-        const csv = csvParser.parse(enhancedResults);
-        await fs.writeFile(csvReportPath, csv);
-        console.log(`✓ Enhanced CSV report saved to: ${csvReportPath}`);
-
-        const summaryFields = ['Message Number', 'Sent Message'];
-        Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
-          if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
-            summaryFields.push(`Received by ${subId}`, `Status for ${subId}`);
-          }
-        });
-        summaryFields.push('Overall Status');
-
-        const summaryParser = new Parser({ fields: summaryFields });
-        const summaryCsv = summaryParser.parse(results);
-        const summaryPath = csvReportPath.replace('.csv', '_summary.csv');
-        await fs.writeFile(summaryPath, summaryCsv);
-        console.log(`✓ Summary CSV report saved to: ${summaryPath}`);
-      } catch (err) {
-        console.error('Failed to generate CSV report:', err.message);
-      }
-
       await closeConnections();
     }
 
@@ -1093,7 +1007,7 @@ export default function testInflightMqtt() {
       (sum, messages) => sum + messages.size,
       0
     );
-    const expectedTotal = numMessages * numSubscribers;
+    const expectedTotal = totalMessages * numSubscribers;
 
     console.log(
       `\nTest Result: ${totalReceived}/${expectedTotal} messages received`
