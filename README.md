@@ -278,13 +278,14 @@ The inflight message delivery test includes several robustness enhancements:
 - **Duplicate Detection**: Automatically detects and reports duplicate message deliveries
 - **Broker Connectivity Pre-Test**: Validates broker connection before starting the test
 - **Graceful Shutdown**: Handles Ctrl+C (SIGINT) with proper cleanup and partial results
-- **Enhanced CSV Reporting**: 
+- **Enhanced CSV Reporting**:
   - Per-message tracking across all subscribers
   - Two CSV files generated:
     - `*_report.csv`: Detailed per-message status with duplicate detection
     - `*_summary.csv`: Subscriber-level summary (backward compatible)
 
 All enhancements are automatic and require no additional configuration. The test will:
+
 1. Validate broker connectivity before starting
 2. Track all messages for duplicates during the test
 3. Generate comprehensive reports with duplicate detection results

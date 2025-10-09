@@ -1211,8 +1211,12 @@ async function runTest() {
             'Actual Receivers': receivedBy.length,
             'Receive Count': receiveCount,
             Status: isDuplicate ? `${status}-DUP` : status,
-            'Duplicate Count': isDuplicate ? receiveCount - receivedBy.length : 0,
-            'Subscriber Details': receivedBy.slice(0, 3).join(';') + (receivedBy.length > 3 ? '...' : '')
+            'Duplicate Count': isDuplicate
+              ? receiveCount - receivedBy.length
+              : 0,
+            'Subscriber Details':
+              receivedBy.slice(0, 3).join(';') +
+              (receivedBy.length > 3 ? '...' : '')
           };
         });
 
