@@ -35,6 +35,274 @@ const validators = {
   topic: (value) => typeof value === 'string' && value.trim().length > 0
 };
 
+function createConnectionOptions({
+  clientId,
+  username,
+  password,
+  protocolVersion,
+  isSubscriber,
+  sessionExpiry,
+  maxInflight
+}) {
+  const baseOptions = {
+    clientId,
+    username,
+    password,
+    reconnectPeriod: 5000,
+    keepalive: 60
+  };
+
+  if (protocolVersion === 5) {
+    return {
+      ...baseOptions,
+      clean: !isSubscriber, // Publishers: clean=true, Subscribers: clean=false
+      protocolVersion: 5,
+      properties: isSubscriber
+        ? {
+            sessionExpiryInterval: sessionExpiry,
+            receiveMaximum: maxInflight
+          }
+        : {}
+    };
+  }
+
+  return {
+    ...baseOptions,
+    cleanSession: !isSubscriber, // Publishers: cleanSession=true, Subscribers: cleanSession=false
+    protocolVersion: protocolVersion === 3 ? 3 : 4
+  };
+}
+
+class ProtocolValidator {
+  constructor(protocolVersion) {
+    this.protocolVersion = protocolVersion;
+    this.validations = {
+      sessionExpiry: [],
+      receiveMaximum: [],
+      qosDelivery: [],
+      persistentSession: []
+    };
+  }
+
+  isV5() {
+    return this.protocolVersion === 5;
+  }
+
+  isV3() {
+    return this.protocolVersion === 3 || this.protocolVersion === 4;
+  }
+
+  getProtocolName() {
+    if (this.protocolVersion === 5) {
+      return 'MQTT v5';
+    }
+    if (this.protocolVersion === 4) {
+      return 'MQTT v3.1.1';
+    }
+    return 'MQTT v3.1';
+  }
+
+  async validateSessionExpiry(client, expectedExpiry) {
+    if (!this.isV5()) {
+      console.log(
+        'Session expiry validation skipped (not available in MQTT v3.1.1)'
+      );
+      return true;
+    }
+
+    try {
+      if (client.options.properties?.sessionExpiryInterval === expectedExpiry) {
+        console.log(
+          `✓ Session expiry validation passed: ${expectedExpiry} seconds`
+        );
+        this.validations.sessionExpiry.push({
+          status: 'pass',
+          expected: expectedExpiry,
+          actual: client.options.properties.sessionExpiryInterval
+        });
+        return true;
+      } else {
+        console.warn(
+          `✗ Session expiry mismatch: expected ${expectedExpiry}, got ${client.options.properties?.sessionExpiryInterval}`
+        );
+        this.validations.sessionExpiry.push({
+          status: 'fail',
+          expected: expectedExpiry,
+          actual: client.options.properties?.sessionExpiryInterval
+        });
+        return false;
+      }
+    } catch (error) {
+      console.error('Session expiry validation error:', error.message);
+      return false;
+    }
+  }
+
+  async validateReceiveMaximum(client, expectedMaxInflight) {
+    if (!this.isV5()) {
+      console.log(
+        'Receive maximum validation skipped (not available in MQTT v3.1.1)'
+      );
+      return true;
+    }
+
+    try {
+      if (
+        client.options.properties?.receiveMaximum === expectedMaxInflight ||
+        expectedMaxInflight === 0
+      ) {
+        console.log(
+          `✓ Receive maximum validation passed: ${expectedMaxInflight}`
+        );
+        this.validations.receiveMaximum.push({
+          status: 'pass',
+          expected: expectedMaxInflight,
+          actual: client.options.properties?.receiveMaximum
+        });
+        return true;
+      } else {
+        console.warn(
+          `✗ Receive maximum mismatch: expected ${expectedMaxInflight}, got ${client.options.properties?.receiveMaximum}`
+        );
+        this.validations.receiveMaximum.push({
+          status: 'fail',
+          expected: expectedMaxInflight,
+          actual: client.options.properties?.receiveMaximum
+        });
+        return false;
+      }
+    } catch (error) {
+      console.error('Receive maximum validation error:', error.message);
+      return false;
+    }
+  }
+
+  async validatePersistentSession(client, shouldBePersistent) {
+    try {
+      if (this.isV5()) {
+        const isPersistent = client.options.clean === false;
+        if (isPersistent === shouldBePersistent) {
+          console.log(
+            `✓ Persistent session validation passed: ${shouldBePersistent}`
+          );
+          this.validations.persistentSession.push({
+            status: 'pass',
+            expected: shouldBePersistent,
+            actual: isPersistent
+          });
+          return true;
+        }
+      } else {
+        const isPersistent = client.options.cleanSession === false;
+        if (isPersistent === shouldBePersistent) {
+          console.log(
+            `✓ Persistent session validation passed (v3.1.1): ${shouldBePersistent}`
+          );
+          this.validations.persistentSession.push({
+            status: 'pass',
+            expected: shouldBePersistent,
+            actual: isPersistent
+          });
+          return true;
+        }
+      }
+
+      console.warn('✗ Persistent session validation failed');
+      this.validations.persistentSession.push({
+        status: 'fail',
+        expected: shouldBePersistent
+      });
+      return false;
+    } catch (error) {
+      console.error('Persistent session validation error:', error.message);
+      return false;
+    }
+  }
+
+  printValidationSummary() {
+    console.log('\n===== Protocol Validation Summary =====');
+    console.log(`Protocol: ${this.getProtocolName()}`);
+
+    const categories = [
+      'sessionExpiry',
+      'receiveMaximum',
+      'persistentSession',
+      'qosDelivery'
+    ];
+    categories.forEach((category) => {
+      const results = this.validations[category];
+      if (results.length > 0) {
+        const passed = results.filter((r) => r.status === 'pass').length;
+        const total = results.length;
+        console.log(`${category}: ${passed}/${total} passed`);
+      }
+    });
+    console.log('========================================\n');
+  }
+}
+
+class ConnectionTracker {
+  constructor() {
+    this.connections = new Map();
+    this.errors = [];
+    this.reconnections = [];
+  }
+
+  trackConnection(clientId, state, details = {}) {
+    const timestamp = new Date().toISOString();
+    if (!this.connections.has(clientId)) {
+      this.connections.set(clientId, []);
+    }
+    this.connections.get(clientId).push({
+      timestamp,
+      state,
+      ...details
+    });
+    console.log(`[${timestamp}] ${clientId}: ${state}`);
+  }
+
+  trackError(clientId, error, context = '') {
+    const timestamp = new Date().toISOString();
+    this.errors.push({
+      timestamp,
+      clientId,
+      error: error.message || error,
+      context
+    });
+    console.error(`[${timestamp}] ${clientId} error (${context}):`, error);
+  }
+
+  trackReconnection(clientId) {
+    const timestamp = new Date().toISOString();
+    this.reconnections.push({ timestamp, clientId });
+    console.log(`[${timestamp}] ${clientId}: Reconnection attempt`);
+  }
+
+  getConnectionHistory(clientId) {
+    return this.connections.get(clientId) || [];
+  }
+
+  printSummary() {
+    console.log('\n===== Connection Tracking Summary =====');
+    console.log(`Total clients tracked: ${this.connections.size}`);
+    console.log(`Total errors: ${this.errors.length}`);
+    console.log(`Total reconnections: ${this.reconnections.length}`);
+
+    if (this.errors.length > 0) {
+      console.log('\nError breakdown by context:');
+      const errorsByContext = {};
+      this.errors.forEach((err) => {
+        const ctx = err.context || 'unknown';
+        errorsByContext[ctx] = (errorsByContext[ctx] || 0) + 1;
+      });
+      Object.entries(errorsByContext).forEach(([context, count]) => {
+        console.log(`  ${context}: ${count} errors`);
+      });
+    }
+    console.log('========================================\n');
+  }
+}
+
 // Parse command-line arguments with yargs
 function parseArgs() {
   const argv = yargs(hideBin(process.argv))
@@ -104,6 +372,18 @@ function parseArgs() {
       default: process.env.MQTT_INFLIGHT_STORE_QOS0 === 'true',
       description: 'Store QoS 0 messages'
     })
+    .option('protocolVersion', {
+      type: 'number',
+      default: parseInt(process.env.MQTT_INFLIGHT_PROTOCOL_VERSION, 10) || 5,
+      description: 'MQTT protocol version (3, 4 for v3.1.1, or 5 for v5)',
+      choices: [3, 4, 5]
+    })
+    .option('validateProtocolFeatures', {
+      type: 'boolean',
+      default:
+        process.env.MQTT_INFLIGHT_VALIDATE_FEATURES === 'true' || false,
+      description: 'Enable detailed protocol-specific feature validation'
+    })
     .parseSync();
 
   // Debug logging of inputs
@@ -159,6 +439,11 @@ function parseArgs() {
   if (!validators.boolean(argv.storeQoS0.toString())) {
     throw new Error(`Store QoS 0 must be true or false: ${argv.storeQoS0}`);
   }
+  if (![3, 4, 5].includes(argv.protocolVersion)) {
+    throw new Error(
+      `Protocol version must be 3, 4, or 5: ${argv.protocolVersion}`
+    );
+  }
 
   return {
     logFilePath: argv.logFilePath,
@@ -173,7 +458,9 @@ function parseArgs() {
     maxInflight: argv.maxInflight,
     qos: argv.qos,
     numMessages: argv.numMessages,
-    storeQoS0: argv.storeQoS0
+    storeQoS0: argv.storeQoS0,
+    protocolVersion: argv.protocolVersion,
+    validateProtocolFeatures: argv.validateProtocolFeatures
   };
 }
 
@@ -235,7 +522,9 @@ async function runTest() {
       maxInflight,
       qos,
       numMessages,
-      storeQoS0
+      storeQoS0,
+      protocolVersion,
+      validateProtocolFeatures
     } = parseArgs();
 
     // Ensure directories exist
@@ -250,6 +539,10 @@ async function runTest() {
 
     // Initialize log file
     logStream = await fs.open(logFilePath, 'a');
+
+    // Initialize protocol validator and connection tracker
+    const protocolValidator = new ProtocolValidator(protocolVersion);
+    const connectionTracker = new ConnectionTracker();
 
     // Validate inputs
     if (numPublishers < 1 || numSubscribers < 1) {
@@ -267,6 +560,12 @@ async function runTest() {
       );
     }
 
+    console.log(`\n===== MQTT Inflight Message Delivery Test =====`);
+    console.log(`Protocol: ${protocolValidator.getProtocolName()}`);
+    console.log(`Protocol Version Number: ${protocolVersion}`);
+    console.log(
+      `Protocol Feature Validation: ${validateProtocolFeatures ? 'Enabled' : 'Disabled'}`
+    );
     console.log(`\nTest Configuration:
       - Broker: ${brokerUrl}
       - Topic: ${topic}
@@ -292,38 +591,50 @@ async function runTest() {
     // Function to attach common event listeners to MQTT clients
     function attachEventListeners(client, clientType, clientId) {
       client.on('error', (err) => {
-        console.error(`${clientType} ${clientId} error:`, err.message);
+        connectionTracker.trackError(clientId, err, `${clientType} error`);
       });
       client.on('reconnect', () => {
-        console.log(`${clientType} ${clientId} is reconnecting...`);
+        connectionTracker.trackReconnection(clientId);
       });
       client.on('close', () => {
-        console.log(`${clientType} ${clientId} connection closed`);
+        connectionTracker.trackConnection(clientId, 'closed');
+      });
+      client.on('connect', () => {
+        connectionTracker.trackConnection(clientId, 'connected');
+      });
+      client.on('disconnect', () => {
+        connectionTracker.trackConnection(clientId, 'disconnected');
       });
       client.on('packetsend', (packet) => {
-        console.log(`${clientType} ${clientId} sent packet: ${packet.cmd}`);
+        if (packet.cmd === 'publish' || packet.cmd === 'subscribe') {
+          console.log(`${clientType} ${clientId} sent packet: ${packet.cmd}`);
+        }
       });
       client.on('packetreceive', (packet) => {
-        console.log(`${clientType} ${clientId} received packet: ${packet.cmd}`);
+        if (
+          packet.cmd === 'puback' ||
+          packet.cmd === 'suback' ||
+          packet.cmd === 'publish'
+        ) {
+          console.log(
+            `${clientType} ${clientId} received packet: ${packet.cmd}`
+          );
+        }
       });
     }
 
     // Initialize subscribers
     for (let i = 0; i < numSubscribers; i++) {
       const clientIdSub = `subscriber-${i + 1}`;
-      const subOptions = {
+      const subOptions = createConnectionOptions({
         clientId: clientIdSub,
-        clean: false,
-        protocolVersion: 5,
-        properties: {
-          sessionExpiryInterval: sessionExpiry,
-          receiveMaximum: maxInflight
-        },
         username,
         password,
-        reconnectPeriod: 5000,
-        keepalive: 60
-      };
+        protocolVersion,
+        isSubscriber: true,
+        sessionExpiry,
+        maxInflight
+      });
       const subscriber = mqtt.connect(brokerUrl, subOptions);
       subscribers.push(subscriber);
       subscriberClientIds.push(clientIdSub);
@@ -331,18 +642,37 @@ async function runTest() {
 
       subscriber.on('connect', async () => {
         console.log(`Subscriber ${clientIdSub} connected`);
+
+        // Validate protocol features if enabled
+        if (validateProtocolFeatures) {
+          await protocolValidator.validatePersistentSession(subscriber, true);
+          await protocolValidator.validateSessionExpiry(
+            subscriber,
+            sessionExpiry
+          );
+          await protocolValidator.validateReceiveMaximum(
+            subscriber,
+            maxInflight
+          );
+        }
+
         if (!subscriber.disconnecting) {
           try {
+            const subscribeOptions = { qos };
+            if (protocolVersion === 5 && !storeQoS0) {
+              subscribeOptions.nl = true; // No Local option for v5
+            }
             await subscribeWithRetry(
               subscriber,
               topic,
-              { qos, nl: !storeQoS0 },
+              subscribeOptions,
               clientIdSub
             );
           } catch (err) {
-            console.error(
-              `Subscriber ${clientIdSub} failed to subscribe:`,
-              err.message
+            connectionTracker.trackError(
+              clientIdSub,
+              err,
+              'subscription failed'
             );
           }
         }
@@ -364,20 +694,26 @@ async function runTest() {
       const clientIdPub = `publisher-${i}-${Math.random()
         .toString(16)
         .slice(3)}`;
-      const pubOptions = {
+      const pubOptions = createConnectionOptions({
         clientId: clientIdPub,
-        clean: true,
         username,
         password,
-        reconnectPeriod: 5000,
-        keepalive: 60
-      };
+        protocolVersion,
+        isSubscriber: false,
+        sessionExpiry: 0,
+        maxInflight: 0
+      });
       const publisher = mqtt.connect(brokerUrl, pubOptions);
       publishers.push(publisher);
       sentMessagesByPublisher[clientIdPub] = [];
 
       publisher.on('connect', () => {
         console.log(`Publisher ${clientIdPub} connected`);
+
+        // Validate protocol features for publishers if enabled
+        if (validateProtocolFeatures) {
+          protocolValidator.validatePersistentSession(publisher, false);
+        }
       });
 
       attachEventListeners(publisher, 'Publisher', clientIdPub);
@@ -471,37 +807,47 @@ async function runTest() {
     const newSubscribers = [];
     for (let i = 0; i < numSubscribers; i++) {
       const clientIdSub = `subscriber-${i + 1}`;
-      const subOptions = {
+      const subOptions = createConnectionOptions({
         clientId: clientIdSub,
-        clean: false,
-        protocolVersion: 5,
-        properties: {
-          sessionExpiryInterval: sessionExpiry,
-          receiveMaximum: maxInflight
-        },
         username,
         password,
-        reconnectPeriod: 5000,
-        keepalive: 60
-      };
+        protocolVersion,
+        isSubscriber: true,
+        sessionExpiry,
+        maxInflight
+      });
       const newSubscriber = mqtt.connect(brokerUrl, subOptions);
       newSubscribers.push(newSubscriber);
       receivedMessagesBySubscriber[clientIdSub] = new Set();
 
       newSubscriber.on('connect', async () => {
         console.log(`Subscriber ${clientIdSub} reconnected`);
+
+        // Validate persistent session on reconnection
+        if (validateProtocolFeatures) {
+          await protocolValidator.validatePersistentSession(
+            newSubscriber,
+            true
+          );
+        }
+
         if (!newSubscriber.disconnecting) {
           try {
+            const subscribeOptions = { qos };
+            if (protocolVersion === 5 && !storeQoS0) {
+              subscribeOptions.nl = true;
+            }
             await subscribeWithRetry(
               newSubscriber,
               topic,
-              { qos, nl: !storeQoS0 },
+              subscribeOptions,
               clientIdSub
             );
           } catch (err) {
-            console.error(
-              `Subscriber ${clientIdSub} failed to resubscribe:`,
-              err.message
+            connectionTracker.trackError(
+              clientIdSub,
+              err,
+              'resubscription failed'
             );
           }
         }
@@ -648,6 +994,7 @@ async function runTest() {
 
     async function displayResults(totalMessagesSent, totalMessagesReceived) {
       console.log('\n===== Test Result Summary =====');
+      console.log(`Protocol: ${protocolValidator.getProtocolName()}`);
       console.log(`Total Messages Sent: ${totalMessagesSent}`);
       console.log(`Total Messages Received: ${totalMessagesReceived}`);
       console.log(`Expected Messages per Subscriber: ${totalMessagesSent}`);
@@ -662,6 +1009,12 @@ async function runTest() {
         }`
       );
       console.log('==============================\n');
+
+      if (validateProtocolFeatures) {
+        protocolValidator.printValidationSummary();
+      }
+
+      connectionTracker.printSummary();
 
       console.log('Detailed Results:');
       const allSentMessages = new Set();

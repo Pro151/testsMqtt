@@ -286,6 +286,25 @@ MQTT_INFLIGHT_QOS: '<0, 1 or 2>'
 MQTT_INFLIGHT_MESSAGES_PER_PUB: '<num>'
 ```
 
+Optional (new protocol validation parameters):
+
+```
+MQTT_INFLIGHT_PROTOCOL_VERSION: '<3, 4, or 5>' (default: 5)
+MQTT_INFLIGHT_VALIDATE_FEATURES: '<true or false>' (default: false)
+```
+
+**Protocol Versions:**
+- `5`: MQTT v5 with session expiry interval and receive maximum properties
+- `4`: MQTT v3.1.1 with cleanSession flag
+- `3`: MQTT v3.1 (legacy)
+
+**Feature Validation:**
+When enabled, validates protocol-specific features such as:
+- Session expiry configuration (v5 only)
+- Receive maximum settings (v5 only)
+- Persistent session behavior (both v5 and v3.1.1)
+- Connection state tracking and error categorization
+
 ### Cross-Repository Integration Testing
 
 The `test-integration-upstream-dynamic` job is automatically triggered when changes are pushed to the `tahoe-mqtt` repository. This ensures MQTT changes are validated against the full test suite.
