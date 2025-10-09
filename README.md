@@ -261,70 +261,41 @@ REQUEST_TIMEOUT: '20s'
 GLOBAL_TIMEOUT: '300s'
 ```
 
-#### MQTT Inflight Tests
+#### MQTT Inflight Message Delivery Tests
 
-- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
-- Click "Run workflow"
-- Set the following inputs:
+The MQTT inflight message delivery test validates that the broker correctly queues and delivers messages to offline subscribers when they reconnect.
 
-```
-mqtt_inflight: 'yes'
-```
+**Test Location:** `tests/integration/inflightMqtt.spec.js`
 
-**Test Robustness Features:**
+**How it works:**
+1. Dynamically creates publisher and subscriber accounts with appropriate permissions
+2. Subscribers connect and subscribe to a test topic
+3. Subscribers disconnect (simulating offline clients)
+4. Publishers send messages while subscribers are offline
+5. Subscribers reconnect with persistent sessions
+6. Test validates that all messages are delivered to all subscribers
 
-The inflight message delivery test includes several robustness enhancements:
+**Features:**
+- Protocol version support: MQTT v5 and v3.1.1
+- Duplicate message detection with detailed tracking
+- Broker connectivity pre-testing
+- Automatic retry mechanism for missed messages
+- Enhanced CSV reporting with per-message tracking
+- Protocol-specific feature validation (session expiry, receive maximum)
+- Connection state tracking and error monitoring
 
-- **Duplicate Detection**: Automatically detects and reports duplicate message deliveries
-- **Broker Connectivity Pre-Test**: Validates broker connection before starting the test
-- **Graceful Shutdown**: Handles Ctrl+C (SIGINT) with proper cleanup and partial results
-- **Enhanced CSV Reporting**:
-  - Per-message tracking across all subscribers
-  - Two CSV files generated:
-    - `*_report.csv`: Detailed per-message status with duplicate detection
-    - `*_summary.csv`: Subscriber-level summary (backward compatible)
-
-All enhancements are automatic and require no additional configuration. The test will:
-
-1. Validate broker connectivity before starting
-2. Track all messages for duplicates during the test
-3. Generate comprehensive reports with duplicate detection results
-
-Required repository secrets:
-
-```
-MQTT_INFLIGHT_BROKER: '<broker_url>'
-MQTT_INFLIGHT_TOPIC: '<topic>'
-MQTT_INFLIGHT_USERNAME: '<username>'
-MQTT_INFLIGHT_PASSWORD: '<password>'
-MQTT_INFLIGHT_SESSION_EXPIRY: '<seconds>'
-MQTT_INFLIGHT_PUBLISHERS: '<num>'
-MQTT_INFLIGHT_SUBS: '<num>'
-MQTT_INFLIGHT_MAX_INFLIGHT: '<num>'
-MQTT_INFLIGHT_QOS: '<0, 1 or 2>'
-MQTT_INFLIGHT_MESSAGES_PER_PUB: '<num>'
+**Running the test:**
+The inflight test runs as part of the integration test suite:
+```bash
+npm run tc:integration
 ```
 
-Optional (new protocol validation parameters):
+**Reports:**
+Test results are saved to:
+- `reports/custom_report.csv` - Enhanced per-message delivery tracking
+- `reports/custom_report_summary.csv` - Subscriber-level summary
 
-```
-MQTT_INFLIGHT_PROTOCOL_VERSION: '<3, 4, or 5>' (default: 5)
-MQTT_INFLIGHT_VALIDATE_FEATURES: '<true or false>' (default: false)
-```
-
-**Protocol Versions:**
-
-- `5`: MQTT v5 with session expiry interval and receive maximum properties
-- `4`: MQTT v3.1.1 with cleanSession flag
-- `3`: MQTT v3.1 (legacy)
-
-**Feature Validation:**
-When enabled, validates protocol-specific features such as:
-
-- Session expiry configuration (v5 only)
-- Receive maximum settings (v5 only)
-- Persistent session behavior (both v5 and v3.1.1)
-- Connection state tracking and error categorization
+**No secrets required:** The test uses dynamically created accounts, eliminating the need for hardcoded credentials.
 
 ### Cross-Repository Integration Testing
 

@@ -27,10 +27,6 @@ on:
         description: 'Run stress tests (yes/no)'
         required: false
         default: 'no'
-      MQTT_INFLIGHT_TEST:
-        description: 'Run mqtt inflight (yes/no)'
-        required: false
-        default: 'no'
       ENVIRONMENT:
         description: 'Target environment (dynamic/static/integration)'
         required: false
@@ -321,72 +317,6 @@ jobs:
       - name: Slack notify
         if: ${{ always() }}
         run: node ./lib/slack.js mqtt-stresser
-
-  test-mqtt-inflight:
-    name: test-mqtt-inflight
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.MQTT_INFLIGHT_TEST == 'yes' }}
-    env:
-      MQTT_INFLIGHT_BROKER: ${{ secrets.MQTT_INFLIGHT_BROKER }}
-      MQTT_INFLIGHT_TOPIC: ${{ secrets.MQTT_INFLIGHT_TOPIC }}
-      MQTT_INFLIGHT_USERNAME: ${{ secrets.MQTT_INFLIGHT_USERNAME }}
-      MQTT_INFLIGHT_PASSWORD: ${{ secrets.MQTT_INFLIGHT_PASSWORD }}
-      MQTT_INFLIGHT_SESSION_EXPIRY: ${{ secrets.MQTT_INFLIGHT_SESSION_EXPIRY }}
-      MQTT_INFLIGHT_PUBLISHERS: ${{ secrets.MQTT_INFLIGHT_PUBLISHERS }}
-      MQTT_INFLIGHT_SUBS: ${{ secrets.MQTT_INFLIGHT_SUBS }}
-      MQTT_INFLIGHT_MAX_INFLIGHT: ${{ secrets.MQTT_INFLIGHT_MAX_INFLIGHT }}
-      MQTT_INFLIGHT_QOS: ${{ secrets.MQTT_INFLIGHT_QOS }}
-      MQTT_INFLIGHT_MESSAGES_PER_PUB: ${{ secrets.MQTT_INFLIGHT_MESSAGES_PER_PUB }}
-      MQTT_INFLIGHT_STORE_QOS0: 'true'
-      GITHUB_SERVER_URL: ${{ github.server_url }}
-      GITHUB_REPOSITORY: ${{ github.repository }}
-      GITHUB_RUN_ID: ${{ github.run_id }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y mosquitto-clients
-          mkdir -p reports
-          rm -f package.json package-lock.json
-          npm init -y
-          npm install csv-parse@5
-          npm install mqtt axios yargs underscore json2csv dotenv
-      - name: Run mqtt inflight script
-        run: |
-          echo "Listing reports directory before script:"
-          ls -la reports/ || echo "Reports directory not found"
-          node ./scripts/inflightMqtt.js \
-            --brokerUrl $MQTT_INFLIGHT_BROKER \
-            --topic $MQTT_INFLIGHT_TOPIC \
-            --username $MQTT_INFLIGHT_USERNAME \
-            --password $MQTT_INFLIGHT_PASSWORD \
-            --sessionExpiry $MQTT_INFLIGHT_SESSION_EXPIRY \
-            --numPublishers $MQTT_INFLIGHT_PUBLISHERS \
-            --numSubscribers $MQTT_INFLIGHT_SUBS \
-            --maxInflight $MQTT_INFLIGHT_MAX_INFLIGHT \
-            --qos $MQTT_INFLIGHT_QOS \
-            --numMessages $MQTT_INFLIGHT_MESSAGES_PER_PUB \
-            --storeQoS0 $MQTT_INFLIGHT_STORE_QOS0
-          echo "Listing reports directory after script:"
-          ls -la reports/ || echo "Reports directory not found"
-      - name: Upload inflight reports
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: mqtt-inflight-reports
-          path: |
-            reports/custom_report.csv
-            reports/*.log
-            reports/results.xml
-          retention-days: 7
-      - name: Slack notify
-        if: ${{ always() }}
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-        run: |
-          node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
-        continue-on-error: true
 
   test-le-integration-static:
     name: test-le-integration-static

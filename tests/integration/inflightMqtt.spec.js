@@ -1,77 +1,12 @@
 /* eslint-disable no-console */
-/* eslint-disable no-inner-declarations */
-/* eslint-disable no-console */
-/* eslint-disable no-inner-declarations */
+import * as chai from 'chai';
 import mqtt from 'mqtt';
 import { existsSync, mkdirSync } from 'fs';
 import fs from 'fs/promises';
 import { Parser } from 'json2csv';
-import yargs from 'yargs';
-import { hideBin } from 'yargs/helpers';
+import { unwrap } from '../../common/helper.js';
 
-// Custom console.log to also write to a log file
-let logStream = null;
-let logStreamClosed = false;
-const originalConsoleLog = console.log;
-console.log = async function (...args) {
-  const timestamp = new Date().toISOString();
-  const message = `[${timestamp}] ${args.join(' ')}\n`;
-  if (logStream && !logStreamClosed) {
-    try {
-      await logStream.write(message);
-    } catch (err) {
-      originalConsoleLog('Log write error:', err.message);
-    }
-  }
-  originalConsoleLog.apply(console, args);
-};
-
-// Validators for user input
-const validators = {
-  positiveNumber: (value) => !isNaN(value) && parseInt(value) > 0,
-  qosLevel: (value) => ['0', '1', '2'].includes(value),
-  boolean: (value) => ['true', 'false'].includes(value.toLowerCase()),
-  url: (value) => /^mqtt(s)?:\/\/.+$/.test(value),
-  topic: (value) => typeof value === 'string' && value.trim().length > 0
-};
-
-function createConnectionOptions({
-  clientId,
-  username,
-  password,
-  protocolVersion,
-  isSubscriber,
-  sessionExpiry,
-  maxInflight
-}) {
-  const baseOptions = {
-    clientId,
-    username,
-    password,
-    reconnectPeriod: 5000,
-    keepalive: 60
-  };
-
-  if (protocolVersion === 5) {
-    return {
-      ...baseOptions,
-      clean: !isSubscriber, // Publishers: clean=true, Subscribers: clean=false
-      protocolVersion: 5,
-      properties: isSubscriber
-        ? {
-            sessionExpiryInterval: sessionExpiry,
-            receiveMaximum: maxInflight
-          }
-        : {}
-    };
-  }
-
-  return {
-    ...baseOptions,
-    cleanSession: !isSubscriber, // Publishers: cleanSession=true, Subscribers: cleanSession=false
-    protocolVersion: protocolVersion === 3 ? 3 : 4
-  };
-}
+const expect = chai.expect;
 
 class ProtocolValidator {
   constructor(protocolVersion) {
@@ -206,11 +141,13 @@ class ProtocolValidator {
           return true;
         }
       }
-
-      console.warn('✗ Persistent session validation failed');
+      console.warn(
+        `✗ Persistent session mismatch: expected ${shouldBePersistent}`
+      );
       this.validations.persistentSession.push({
         status: 'fail',
-        expected: shouldBePersistent
+        expected: shouldBePersistent,
+        actual: !shouldBePersistent
       });
       return false;
     } catch (error) {
@@ -220,87 +157,116 @@ class ProtocolValidator {
   }
 
   printValidationSummary() {
-    console.log('\n===== Protocol Validation Summary =====');
-    console.log(`Protocol: ${this.getProtocolName()}`);
+    console.log('\n===== Protocol Feature Validation Summary =====');
+    const categories = {
+      sessionExpiry: 'Session Expiry',
+      receiveMaximum: 'Receive Maximum',
+      persistentSession: 'Persistent Session'
+    };
 
-    const categories = [
-      'sessionExpiry',
-      'receiveMaximum',
-      'persistentSession',
-      'qosDelivery'
-    ];
-    categories.forEach((category) => {
-      const results = this.validations[category];
-      if (results.length > 0) {
-        const passed = results.filter((r) => r.status === 'pass').length;
-        const total = results.length;
-        console.log(`${category}: ${passed}/${total} passed`);
+    Object.entries(categories).forEach(([key, label]) => {
+      const validations = this.validations[key];
+      if (validations.length > 0) {
+        const passed = validations.filter((v) => v.status === 'pass').length;
+        const failed = validations.filter((v) => v.status === 'fail').length;
+        console.log(
+          `${label}: ${passed} passed, ${failed} failed (${validations.length} total)`
+        );
       }
     });
-    console.log('========================================\n');
+    console.log('=============================================\n');
   }
 }
 
 class ConnectionTracker {
   constructor() {
-    this.connections = new Map();
+    this.history = [];
     this.errors = [];
-    this.reconnections = [];
+    this.reconnections = 0;
   }
 
-  trackConnection(clientId, state, details = {}) {
-    const timestamp = new Date().toISOString();
-    if (!this.connections.has(clientId)) {
-      this.connections.set(clientId, []);
-    }
-    this.connections.get(clientId).push({
-      timestamp,
+  trackConnection(clientId, state) {
+    this.history.push({
+      clientId,
       state,
-      ...details
+      timestamp: new Date().toISOString()
     });
-    console.log(`[${timestamp}] ${clientId}: ${state}`);
   }
 
-  trackError(clientId, error, context = '') {
-    const timestamp = new Date().toISOString();
+  trackError(clientId, error, context) {
     this.errors.push({
-      timestamp,
       clientId,
       error: error.message || error,
-      context
+      context,
+      timestamp: new Date().toISOString()
     });
-    console.error(`[${timestamp}] ${clientId} error (${context}):`, error);
+    console.error(
+      `[${clientId}] Error in ${context}: ${error.message || error}`
+    );
   }
 
   trackReconnection(clientId) {
-    const timestamp = new Date().toISOString();
-    this.reconnections.push({ timestamp, clientId });
-    console.log(`[${timestamp}] ${clientId}: Reconnection attempt`);
+    this.reconnections++;
+    console.log(`[${clientId}] Reconnection attempt #${this.reconnections}`);
   }
 
   getConnectionHistory(clientId) {
-    return this.connections.get(clientId) || [];
+    return this.history.filter((entry) => entry.clientId === clientId);
   }
 
   printSummary() {
-    console.log('\n===== Connection Tracking Summary =====');
-    console.log(`Total clients tracked: ${this.connections.size}`);
-    console.log(`Total errors: ${this.errors.length}`);
-    console.log(`Total reconnections: ${this.reconnections.length}`);
+    console.log('\n===== Connection Tracker Summary =====');
+    console.log(`Total reconnection attempts: ${this.reconnections}`);
+    console.log(`Total errors logged: ${this.errors.length}`);
 
     if (this.errors.length > 0) {
-      console.log('\nError breakdown by context:');
-      const errorsByContext = {};
-      this.errors.forEach((err) => {
-        const ctx = err.context || 'unknown';
-        errorsByContext[ctx] = (errorsByContext[ctx] || 0) + 1;
-      });
-      Object.entries(errorsByContext).forEach(([context, count]) => {
-        console.log(`  ${context}: ${count} errors`);
+      console.log('\nRecent errors:');
+      this.errors.slice(-5).forEach((err) => {
+        console.log(
+          `  - [${err.clientId}] ${err.context}: ${err.error} (${err.timestamp})`
+        );
       });
     }
-    console.log('========================================\n');
+    console.log('=====================================\n');
   }
+}
+
+function createConnectionOptions({
+  clientId,
+  username,
+  password,
+  protocolVersion,
+  isSubscriber,
+  sessionExpiry,
+  maxInflight
+}) {
+  const baseOptions = {
+    clientId,
+    username,
+    password,
+    reconnectPeriod: 5000,
+    keepalive: 60
+  };
+
+  if (protocolVersion === 5) {
+    return {
+      ...baseOptions,
+      clean: !isSubscriber,
+      protocolVersion: 5,
+      properties: isSubscriber
+        ? {
+            sessionExpiryInterval: sessionExpiry,
+            receiveMaximum: maxInflight
+          }
+        : {}
+    };
+  }
+
+  return {
+    ...baseOptions,
+    cleanSession: !isSubscriber,
+    protocolVersion: protocolVersion === 3 ? 3 : 4
+  };
 }
 
 async function testBrokerConnectivity(
@@ -309,206 +275,43 @@ async function testBrokerConnectivity(
   password,
   protocolVersion
 ) {
+  console.log('Testing broker connectivity...');
   return new Promise((resolve, reject) => {
-    const clientId = `connectivity-test-${Date.now()}`;
-    const options = createConnectionOptions({
-      clientId,
+    const testClient = mqtt.connect(brokerUrl, {
+      clientId: `test-broker-${Date.now()}`,
       username,
       password,
       protocolVersion,
-      isSubscriber: false,
-      sessionExpiry: 0,
-      maxInflight: 1
-    });
-    options.clean = true;
-    options.connectTimeout = 5000;
-
-    const client = mqtt.connect(brokerUrl, options);
-
-    client.on('connect', () => {
-      console.log(
-        `✓ Broker connectivity test successful at ${new Date().toISOString()}`
-      );
-      client.end(true);
-      resolve(true);
+      clean: true,
+      connectTimeout: 10000
     });
 
-    client.on('error', (err) => {
-      console.error(`✗ Broker connectivity test failed: ${err.message}`);
-      client.end(true);
-      reject(err);
+    const timeout = setTimeout(() => {
+      testClient.end(true);
+      reject(new Error('Broker connectivity test timeout'));
+    }, 15000);
+
+    testClient.on('connect', () => {
+      clearTimeout(timeout);
+      console.log('✓ Broker connectivity test passed');
+      testClient.end(true, {}, () => resolve());
+    });
+
+    testClient.on('error', (err) => {
+      clearTimeout(timeout);
+      testClient.end(true);
+      reject(new Error(`Broker connectivity test failed: ${err.message}`));
     });
   });
 }
 
-// Parse command-line arguments with yargs
-function parseArgs() {
-  const argv = yargs(hideBin(process.argv))
-    .option('logFilePath', {
-      type: 'string',
-      default: process.env.MQTT_INFLIGHT_LOG_FILE || './logs/custom.log',
-      description: 'Path to log file'
-    })
-    .option('csvReportPath', {
-      type: 'string',
-      default:
-        process.env.MQTT_INFLIGHT_CSV_REPORT || './reports/custom_report.csv',
-      description: 'Path to CSV report'
-    })
-    .option('brokerUrl', {
-      type: 'string',
-      default: process.env.MQTT_INFLIGHT_BROKER || 'mqtt://mqtt-broker:1883',
-      description: 'MQTT broker URL'
-    })
-    .option('topic', {
-      type: 'string',
-      default: process.env.MQTT_INFLIGHT_TOPIC || 't/2',
-      description: 'MQTT topic'
-    })
-    .option('username', {
-      type: 'string',
-      default: process.env.MQTT_INFLIGHT_USERNAME || undefined,
-      description: 'MQTT username'
-    })
-    .option('password', {
-      type: 'string',
-      default: process.env.MQTT_INFLIGHT_PASSWORD || undefined,
-      description: 'MQTT password'
-    })
-    .option('sessionExpiry', {
-      type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_SESSION_EXPIRY, 10) || 60,
-      description: 'Session expiry interval in seconds'
-    })
-    .option('numPublishers', {
-      type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_PUBLISHERS, 10) || 1,
-      description: 'Number of publishers'
-    })
-    .option('numSubscribers', {
-      type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_SUBS, 10) || 30,
-      description: 'Number of subscribers'
-    })
-    .option('maxInflight', {
-      type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_MAX_INFLIGHT, 10) || 2,
-      description: 'Maximum inflight messages'
-    })
-    .option('qos', {
-      type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_QOS, 10) || 1,
-      description: 'QoS level (0, 1, or 2)'
-    })
-    .option('numMessages', {
-      type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_MESSAGES_PER_PUB, 10) || 20,
-      description: 'Messages per publisher'
-    })
-    .option('storeQoS0', {
-      type: 'boolean',
-      default: process.env.MQTT_INFLIGHT_STORE_QOS0 === 'true',
-      description: 'Store QoS 0 messages'
-    })
-    .option('protocolVersion', {
-      type: 'number',
-      default: parseInt(process.env.MQTT_INFLIGHT_PROTOCOL_VERSION, 10) || 5,
-      description: 'MQTT protocol version (3, 4 for v3.1.1, or 5 for v5)',
-      choices: [3, 4, 5]
-    })
-    .option('validateProtocolFeatures', {
-      type: 'boolean',
-      default: process.env.MQTT_INFLIGHT_VALIDATE_FEATURES === 'true' || false,
-      description: 'Enable detailed protocol-specific feature validation'
-    })
-    .parseSync();
-
-  // Debug logging of inputs
-  console.log('🔍 Parsed Arguments:', argv);
-  console.log('🔍 Environment Variables:', {
-    MQTT_INFLIGHT_BROKER: process.env.MQTT_INFLIGHT_BROKER,
-    MQTT_INFLIGHT_TOPIC: process.env.MQTT_INFLIGHT_TOPIC,
-    MQTT_INFLIGHT_USERNAME: process.env.MQTT_INFLIGHT_USERNAME,
-    MQTT_INFLIGHT_SESSION_EXPIRY: process.env.MQTT_INFLIGHT_SESSION_EXPIRY,
-    MQTT_INFLIGHT_PUBLISHERS: process.env.MQTT_INFLIGHT_PUBLISHERS,
-    MQTT_INFLIGHT_SUBS: process.env.MQTT_INFLIGHT_SUBS,
-    MQTT_INFLIGHT_MAX_INFLIGHT: process.env.MQTT_INFLIGHT_MAX_INFLIGHT,
-    MQTT_INFLIGHT_QOS: process.env.MQTT_INFLIGHT_QOS,
-    MQTT_INFLIGHT_MESSAGES_PER_PUB: process.env.MQTT_INFLIGHT_MESSAGES_PER_PUB,
-    MQTT_INFLIGHT_STORE_QOS0: process.env.MQTT_INFLIGHT_STORE_QOS0
-  });
-
-  // Validate inputs
-  if (!validators.url(argv.brokerUrl)) {
-    throw new Error(`Invalid MQTT broker URL: ${argv.brokerUrl}`);
-  }
-  if (!validators.topic(argv.topic)) {
-    throw new Error(`Topic must be a non-empty string: ${argv.topic}`);
-  }
-  if (!validators.positiveNumber(argv.sessionExpiry)) {
-    throw new Error(
-      `Session expiry must be a positive number: ${argv.sessionExpiry}`
-    );
-  }
-  if (!validators.positiveNumber(argv.numPublishers)) {
-    throw new Error(
-      `Number of publishers must be a positive number: ${argv.numPublishers}`
-    );
-  }
-  if (!validators.positiveNumber(argv.numSubscribers)) {
-    throw new Error(
-      `Number of subscribers must be a positive number: ${argv.numSubscribers}`
-    );
-  }
-  if (!validators.positiveNumber(argv.maxInflight)) {
-    throw new Error(
-      `Max inflight must be a positive number: ${argv.maxInflight}`
-    );
-  }
-  if (!validators.qosLevel(argv.qos.toString())) {
-    throw new Error(`QoS must be 0, 1, or 2: ${argv.qos}`);
-  }
-  if (!validators.positiveNumber(argv.numMessages)) {
-    throw new Error(
-      `Number of messages must be a positive number: ${argv.numMessages}`
-    );
-  }
-  if (!validators.boolean(argv.storeQoS0.toString())) {
-    throw new Error(`Store QoS 0 must be true or false: ${argv.storeQoS0}`);
-  }
-  if (![3, 4, 5].includes(argv.protocolVersion)) {
-    throw new Error(
-      `Protocol version must be 3, 4, or 5: ${argv.protocolVersion}`
-    );
-  }
-
-  return {
-    logFilePath: argv.logFilePath,
-    csvReportPath: argv.csvReportPath,
-    brokerUrl: argv.brokerUrl,
-    topic: argv.topic,
-    username: argv.username === 'none' ? undefined : argv.username,
-    password: argv.password || undefined,
-    sessionExpiry: argv.sessionExpiry,
-    numPublishers: argv.numPublishers,
-    numSubscribers: argv.numSubscribers,
-    maxInflight: argv.maxInflight,
-    qos: argv.qos,
-    numMessages: argv.numMessages,
-    storeQoS0: argv.storeQoS0,
-    protocolVersion: argv.protocolVersion,
-    validateProtocolFeatures: argv.validateProtocolFeatures
-  };
-}
-
-// Retry subscription with exponential backoff
 async function subscribeWithRetry(
   client,
   topic,
   options,
   clientId,
   maxRetries = 3,
-  delay = 1000
+  delay = 2000
 ) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
@@ -542,17 +345,26 @@ async function subscribeWithRetry(
   }
 }
 
-// Main test function
-async function runTest() {
-  try {
-    // Parse command-line arguments
+export default function testInflightMqtt() {
+  it('Should deliver all inflight messages to reconnected subscribers', async function () {
+    this.timeout(300000);
+
+    const config = {
+      topic: 'test/inflight',
+      sessionExpiry: 60,
+      numPublishers: 2,
+      numSubscribers: 3,
+      maxInflight: 2,
+      qos: 2,
+      numMessages: 10,
+      storeQoS0: true,
+      protocolVersion: 5,
+      validateProtocolFeatures: true,
+      csvReportPath: './reports/custom_report.csv'
+    };
+
     const {
-      logFilePath,
-      csvReportPath,
-      brokerUrl,
       topic,
-      username,
-      password,
       sessionExpiry,
       numPublishers,
       numSubscribers,
@@ -561,82 +373,86 @@ async function runTest() {
       numMessages,
       storeQoS0,
       protocolVersion,
-      validateProtocolFeatures
-    } = parseArgs();
+      validateProtocolFeatures,
+      csvReportPath
+    } = config;
 
-    // Ensure directories exist
     const ensureDir = (filePath) => {
       const dir = filePath.substring(0, filePath.lastIndexOf('/'));
       if (dir && !existsSync(dir)) {
         mkdirSync(dir, { recursive: true });
       }
     };
-    ensureDir(logFilePath);
     ensureDir(csvReportPath);
 
-    // Initialize log file
-    logStream = await fs.open(logFilePath, 'a');
+    const mqttUrl = this.url.replace('https://', 'ws://').replace(':443', ':1882');
 
-    process.on('SIGINT', async () => {
-      console.log(
-        '\n\n⚠️  Received SIGINT (Ctrl+C), shutting down gracefully...'
+    const { authenticate } = await import(
+      '../../src/integration/handlers/keycloak.js'
+    );
+    const { Account } = await import(
+      '../../src/integration/handlers/Account.js'
+    );
+
+    const token = await authenticate(this.url);
+    const accHandler = new Account(this.url, token);
+
+    const publisherAccounts = [];
+    for (let i = 0; i < numPublishers; i++) {
+      const username = unwrap(`inflight-pub-{create_randint}-${i}`);
+      const acc = await accHandler.createAccount(username);
+      expect(acc.status).to.equal(200);
+      publisherAccounts.push({
+        username: acc.data.data.accountCreate.account.username,
+        password: acc.data.data.accountCreate.password
+      });
+    }
+
+    const subscriberAccounts = [];
+    for (let i = 0; i < numSubscribers; i++) {
+      const username = unwrap(`inflight-sub-{create_randint}-${i}`);
+      const acc = await accHandler.createAccount(username);
+      expect(acc.status).to.equal(200);
+      subscriberAccounts.push({
+        username: acc.data.data.accountCreate.account.username,
+        password: acc.data.data.accountCreate.password
+      });
+    }
+
+    await accHandler.wait(3);
+
+    const accounts = await accHandler.getAllAccounts();
+    for (const pub of publisherAccounts) {
+      const accId = accHandler.getAccountID(accounts, pub.username);
+      const res = await accHandler.accountAddRules(
+        accId,
+        '#',
+        'publishSubscribe'
       );
-
-      console.log('\n=== Current Test Statistics (Interrupted) ===');
-      const totalReceived = Object.values(receivedMessagesBySubscriber).reduce(
-        (sum, messages) => sum + messages.size,
-        0
+      expect(res.status).to.equal(200);
+    }
+    for (const sub of subscriberAccounts) {
+      const accId = accHandler.getAccountID(accounts, sub.username);
+      const res = await accHandler.accountAddRules(
+        accId,
+        '#',
+        'publishSubscribe'
       );
-      console.log(`Messages received: ${totalReceived}`);
-      console.log(`Duplicate messages: ${duplicateMessageIds.size}`);
+      expect(res.status).to.equal(200);
+    }
 
-      if (logStream) {
-        await logStream.close();
-        console.log('Log file saved');
-      }
+    await accHandler.wait(3);
 
-      console.log('Exiting...');
-      process.exit(0);
-    });
-
-    // Initialize protocol validator and connection tracker
     const protocolValidator = new ProtocolValidator(protocolVersion);
     const connectionTracker = new ConnectionTracker();
 
-    const duplicateMessageIds = new Set();
-    const messageReceiveCount = new Map();
-
     console.log('\n=== Testing Broker Connectivity ===');
-    try {
-      await testBrokerConnectivity(
-        brokerUrl,
-        username,
-        password,
-        protocolVersion
-      );
-    } catch (err) {
-      console.error('Aborting test due to broker connectivity failure');
-      if (logStream) {
-        await logStream.close();
-      }
-      process.exit(1);
-    }
-
-    // Validate inputs
-    if (numPublishers < 1 || numSubscribers < 1) {
-      throw new Error(
-        'Number of publishers and subscribers must be at least 1.'
-      );
-    }
-
-    // Estimate publishing duration and warn if session expiry is too short
-    const publishDuration = numPublishers * numMessages * 0.5; // 500ms per message
-    const totalDuration = publishDuration + 5; // Buffer for reconnection
-    if (sessionExpiry < totalDuration) {
-      console.warn(
-        `Warning: Session expiry interval (${sessionExpiry}s) is shorter than estimated test duration (${totalDuration}s). Messages may be lost.`
-      );
-    }
+    await testBrokerConnectivity(
+      mqttUrl,
+      publisherAccounts[0].username,
+      publisherAccounts[0].password,
+      protocolVersion
+    );
 
     console.log(`\n===== MQTT Inflight Message Delivery Test =====`);
     console.log(`Protocol: ${protocolValidator.getProtocolName()}`);
@@ -647,9 +463,8 @@ async function runTest() {
       }`
     );
     console.log(`\nTest Configuration:
-      - Broker: ${brokerUrl}
+      - Broker: ${mqttUrl}
       - Topic: ${topic}
-      - Username: ${username || 'none'}
       - Session Expiry Interval: ${sessionExpiry} seconds
       - Number of Publishers: ${numPublishers}
       - Number of Subscribers: ${numSubscribers}
@@ -661,14 +476,14 @@ async function runTest() {
       - Expected Messages per Subscriber: ${numMessages}
       - Total Expected Received Messages: ${numMessages * numSubscribers}\n`);
 
-    // MQTT client options
+    const duplicateMessageIds = new Set();
+    const messageReceiveCount = new Map();
     const publishers = [];
     const subscribers = [];
     const sentMessagesByPublisher = {};
     const receivedMessagesBySubscriber = {};
     const subscriberClientIds = [];
 
-    // Function to attach common event listeners to MQTT clients
     function attachEventListeners(client, clientType, clientId) {
       client.on('error', (err) => {
         connectionTracker.trackError(clientId, err, `${clientType} error`);
@@ -703,19 +518,19 @@ async function runTest() {
       });
     }
 
-    // Initialize subscribers
     for (let i = 0; i < numSubscribers; i++) {
       const clientIdSub = `subscriber-${i + 1}`;
+      const subAccount = subscriberAccounts[i];
       const subOptions = createConnectionOptions({
         clientId: clientIdSub,
-        username,
-        password,
+        username: subAccount.username,
+        password: subAccount.password,
         protocolVersion,
         isSubscriber: true,
         sessionExpiry,
         maxInflight
       });
-      const subscriber = mqtt.connect(brokerUrl, subOptions);
+      const subscriber = mqtt.connect(mqttUrl, subOptions);
       subscribers.push(subscriber);
       subscriberClientIds.push(clientIdSub);
       receivedMessagesBySubscriber[clientIdSub] = new Set();
@@ -723,7 +538,6 @@ async function runTest() {
       subscriber.on('connect', async () => {
         console.log(`Subscriber ${clientIdSub} connected`);
 
-        // Validate protocol features if enabled
         if (validateProtocolFeatures) {
           await protocolValidator.validatePersistentSession(subscriber, true);
           await protocolValidator.validateSessionExpiry(
@@ -740,7 +554,7 @@ async function runTest() {
           try {
             const subscribeOptions = { qos };
             if (protocolVersion === 5 && !storeQoS0) {
-              subscribeOptions.nl = true; // No Local option for v5
+              subscribeOptions.nl = true;
             }
             await subscribeWithRetry(
               subscriber,
@@ -782,28 +596,27 @@ async function runTest() {
       attachEventListeners(subscriber, 'Subscriber', clientIdSub);
     }
 
-    // Initialize publishers
     for (let i = 0; i < numPublishers; i++) {
+      const pubAccount = publisherAccounts[i];
       const clientIdPub = `publisher-${i}-${Math.random()
         .toString(16)
         .slice(3)}`;
       const pubOptions = createConnectionOptions({
         clientId: clientIdPub,
-        username,
-        password,
+        username: pubAccount.username,
+        password: pubAccount.password,
         protocolVersion,
         isSubscriber: false,
         sessionExpiry: 0,
         maxInflight: 0
       });
-      const publisher = mqtt.connect(brokerUrl, pubOptions);
+      const publisher = mqtt.connect(mqttUrl, pubOptions);
       publishers.push(publisher);
       sentMessagesByPublisher[clientIdPub] = [];
 
       publisher.on('connect', () => {
         console.log(`Publisher ${clientIdPub} connected`);
 
-        // Validate protocol features for publishers if enabled
         if (validateProtocolFeatures) {
           protocolValidator.validatePersistentSession(publisher, false);
         }
@@ -812,7 +625,6 @@ async function runTest() {
       attachEventListeners(publisher, 'Publisher', clientIdPub);
     }
 
-    // Wait for all subscribers to connect and subscribe
     await Promise.all(
       subscribers.map(
         (sub) =>
@@ -855,7 +667,6 @@ async function runTest() {
     );
     console.log('All subscribers have subscribed');
 
-    // Simulate subscribers going offline
     console.log('Simulating all subscribers offline...');
     await Promise.all(
       subscribers.map(
@@ -864,11 +675,9 @@ async function runTest() {
     );
     console.log('All subscribers disconnected');
 
-    // Delay to ensure subscribers are offline
     console.log('Waiting to confirm subscribers are offline...');
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    // Send messages from all publishers
     console.log('Publishers sending messages...');
     for (let i = 0; i < numPublishers; i++) {
       const publisher = publishers[i];
@@ -891,32 +700,30 @@ async function runTest() {
       }
     }
 
-    // Wait before reconnecting subscribers
     console.log('Waiting for messages to be queued...');
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
-    // Reconnect subscribers
     console.log('Reconnecting subscribers...');
     const newSubscribers = [];
     for (let i = 0; i < numSubscribers; i++) {
       const clientIdSub = `subscriber-${i + 1}`;
+      const subAccount = subscriberAccounts[i];
       const subOptions = createConnectionOptions({
         clientId: clientIdSub,
-        username,
-        password,
+        username: subAccount.username,
+        password: subAccount.password,
         protocolVersion,
         isSubscriber: true,
         sessionExpiry,
         maxInflight
       });
-      const newSubscriber = mqtt.connect(brokerUrl, subOptions);
+      const newSubscriber = mqtt.connect(mqttUrl, subOptions);
       newSubscribers.push(newSubscriber);
       receivedMessagesBySubscriber[clientIdSub] = new Set();
 
       newSubscriber.on('connect', async () => {
         console.log(`Subscriber ${clientIdSub} reconnected`);
 
-        // Validate persistent session on reconnection
         if (validateProtocolFeatures) {
           await protocolValidator.validatePersistentSession(
             newSubscriber,
@@ -970,7 +777,6 @@ async function runTest() {
       attachEventListeners(newSubscriber, 'Subscriber', clientIdSub);
     }
 
-    // Wait for subscribers to reconnect and subscribe
     await Promise.all(
       newSubscribers.map(
         (sub) =>
@@ -1013,11 +819,9 @@ async function runTest() {
     );
     console.log('All subscribers have resubscribed');
 
-    // Additional delay for message delivery
     console.log('Waiting for queued messages to be delivered...');
     await new Promise((resolve) => setTimeout(resolve, 10000));
 
-    // Check messages with timeout
     const totalMessages = numPublishers * numMessages;
     let intervalId;
     let timeoutTriggered = false;
@@ -1041,7 +845,6 @@ async function runTest() {
 
     intervalId = setInterval(checkMessages, 2000);
 
-    // Hard timeout with retry
     setTimeout(async () => {
       if (!timeoutTriggered) {
         timeoutTriggered = true;
@@ -1056,7 +859,6 @@ async function runTest() {
         );
         if (totalReceived === 0) {
           console.warn('No messages received, retrying publish...');
-          // Retry publishing
           for (let i = 0; i < numPublishers; i++) {
             const publisher = publishers[i];
             const clientIdPub = publisher.options.clientId;
@@ -1178,7 +980,6 @@ async function runTest() {
         allMessagesReceivedByAll ? 'Pass' : 'Fail'
       );
 
-      // Generate enhanced CSV report with per-message tracking
       try {
         console.log('\nGenerating enhanced CSV report...');
 
@@ -1282,21 +1083,24 @@ async function runTest() {
           )
         ]);
 
-        logStreamClosed = true;
-        await logStream.close();
-        console.log('Log stream closed');
+        console.log('All connections closed');
       } catch (err) {
         console.error('Error closing connections:', err.message);
       }
     }
-  } catch (err) {
-    console.error('Test error:', err.message);
-    if (logStream && !logStreamClosed) {
-      logStreamClosed = true;
-      await logStream.close();
-    }
-    process.exit(1);
-  }
-}
 
-runTest();
+    const totalReceived = Object.values(receivedMessagesBySubscriber).reduce(
+      (sum, messages) => sum + messages.size,
+      0
+    );
+    const expectedTotal = numMessages * numSubscribers;
+
+    console.log(
+      `\nTest Result: ${totalReceived}/${expectedTotal} messages received`
+    );
+    expect(totalReceived).to.equal(
+      expectedTotal,
+      'All messages should be delivered to all subscribers'
+    );
+  });
+}
