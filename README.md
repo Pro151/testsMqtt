@@ -1,6 +1,6 @@
 ## Litmus UNS testing solution | tahoe-tests
 
-[![pipeline status](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/badges/develop/pipeline.svg)](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/commits/develop)
+[![CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml/badge.svg)](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
 
 ## About
 
@@ -34,7 +34,7 @@ The solution supports:
 ## Git
 
 - `develop` is the main, protected branch
-- When creating branches, always create a new branch from `develop`, https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/branches/new
+- When creating branches, always create a new branch from `develop`, https://github.com/litmusautomation/tahoe-tests/branches
 - Name your branch to include ticket number related to your task. If you are working on ticket number IDE-9999, your branch name should be IDE-9999-name-of-the-change-being-introduced
 - When making commits, commit message should also include the ticket number
 
@@ -42,7 +42,7 @@ The solution supports:
 # Example
 $ git checkout develop
 $ git pull
-$ git checkout IDE-9999-name-of-the-change-being-introduced
+$ git checkout -b IDE-9999-name-of-the-change-being-introduced
 # Make some changes
 $ git add .
 $ git commit -m "IDE-9999 Updating README.md + other changes"
@@ -60,9 +60,9 @@ $ git push
 ```
 
 - [x] Make sure you commit more often to your feature branch
-- [x] Before creating an MR, review your changes
-- [x] Do not add changes to the MR which are not relevant to the task currently being worked on
-- [x] Make sure that pipelines are green and all jobs have status passed
+- [x] Before creating a PR, review your changes
+- [x] Do not add changes to the PR which are not relevant to the task currently being worked on
+- [x] Make sure that GitHub Actions workflows are passing and all jobs have succeeded
 
 ### Cypress & Cucumber:
 
@@ -141,96 +141,188 @@ $ npm run tc:integration
 $ npm run tc:integration:docker
 ```
 
-3. Pipelines and CI
+3. GitHub Actions CI/CD
 
-### Integration tests with Testcontainers on a dynamic environment with optional MQTT version
+### Automatic CI on Pull Requests
 
-- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
-- Set the following environment variables and click 'Run pipeline'
+When you create a pull request or push to `develop`/`main` branches, the following tests run automatically in sequence:
+
+1. **Lint** - ESLint code quality checks
+2. **Integration Tests (Dynamic)** - Testcontainers-based integration tests
+3. **Cypress Tests (Dynamic)** - UI/E2E tests with dynamically created containers
+
+These tests must pass before merging.
+
+### Manual Workflow Triggers
+
+You can manually trigger workflows from the [Actions tab](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml) by clicking "Run workflow".
+
+#### Integration tests with Testcontainers on a dynamic environment
+
+- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
+- Click "Run workflow"
+- Set the following inputs:
 
 ```
-# required
-RUN: 'yes'
-# optional
-MQTT_REF: '<version>'
-WEBUI_TAG: '<version>'
+run_integration: 'yes'
 ```
 
-### Integration tests on a static environment
-
-- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
-- Set the following environment variables and click 'Run pipeline'
+Optional inputs:
 
 ```
-# required
-ENVIRONMENT: 'static'
+# Override MQTT or WebUI versions (defaults to latest develop)
+# Set via environment variables in your repository secrets:
+# MQTT_REF: '<version>'
+# WEBUI_TAG: '<version>'
+```
+
+#### Integration tests on a static environment
+
+- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
+- Click "Run workflow"
+- Set the following inputs:
+
+```
+environment: 'static'
+```
+
+Required repository secrets:
+
+```
 TEST_URL: 'https://<ip>'
 TEST_PASSWORD: '<admin_user_password>'
-CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
+CUSTOM_KEYCLOAK_PASSWORD: '<kadmin_user_password>'
 ```
 
-### LE - UNS integration tests on a static environment
+#### LE - UNS integration tests on a static environment
 
-- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
-- Set the following environment variables and click 'Run pipeline'
+- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
+- Click "Run workflow"
+- Set the following inputs:
 
 ```
-# required
-ENVIRONMENT: 'integration'
+environment: 'integration'
+```
+
+Required repository secrets:
+
+```
 TEST_URL: 'https://<ip>'
 LE_TEST_URL: 'https://<ip>'
 TEST_PASSWORD: '<admin_user_password>'
-CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
+CUSTOM_KEYCLOAK_PASSWORD: '<kadmin_user_password>'
 ```
 
-### Cypress UI tests with Testcontainers on a dynamic environment
+#### Cypress UI tests on a static environment
 
-- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
-- Set the following environment variables and click 'Run pipeline'
-
-```
-# required
-CYPRESS: 'dynamic'
-# optional
-MQTT_REF: '<version>'
-WEBUI_TAG: '<version>'
-```
-
-### Cypress UI tests on a static environment
-
-- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
-- Set the following environment variables and click 'Run pipeline'
+- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
+- Click "Run workflow"
+- Set the following inputs:
 
 ```
-# required
-CYPRESS: 'static'
+cypress: 'static'
+```
+
+Required repository secrets:
+
+```
 TEST_URL: 'https://<ip>'
 TEST_PASSWORD: '<admin_user_password>'
-CUSTOM_KEYCLOAK_PASSWORD: <kadmin_user_password>
 ```
 
-### Stress test with mqtt-stresser on a static environment
+#### Stress test with mqtt-stresser on a static environment
 
 - Prerequisite: Create a new user, save the password. Assign publish and subscribe permission to all (#) topics in Litmus UNS
-- Create a new pipeline [here](https://gitlabinternal.litmusloop.com/tahoe/tahoe-tests/-/pipelines/new)
-- Set the following environment variables and click 'Run pipeline'
+- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
+- Click "Run workflow"
+- Set the following inputs:
 
 ```
-# required
-STRESS: 'yes'
-HOST: '<ip>'
-USERNAME: '<username>'
-PASSWORD: <password>
-CLIENTS: <num_of_clients>
-MSGS: <num_of_messages>
-QOS: <0, 1 or 2>
+stress: 'yes'
+```
 
-# optional
+Required repository secrets:
+
+```
+MQTT_HOST: '<ip>'
+MQTT_USERNAME: '<username>'
+MQTT_PASSWORD: '<password>'
+MQTT_CLIENTS: '<num_of_clients>'
+MQTT_MSGS: '<num_of_messages>'
+MQTT_QOS: '<0, 1 or 2>'
+```
+
+Optional (defaults provided):
+
+```
 RAMPUP_DELAY: '1s'
 RAMPUP_SIZE: '10'
 REQUEST_TIMEOUT: '20s'
 GLOBAL_TIMEOUT: '300s'
 ```
+
+#### MQTT Inflight Message Delivery Tests
+
+The MQTT inflight message delivery test validates that the broker correctly queues and delivers messages to offline subscribers when they reconnect.
+
+**Test Location:** `tests/integration/inflightMqtt.spec.js`
+
+**How it works:**
+
+1. Dynamically creates publisher and subscriber accounts with appropriate permissions
+2. Subscribers connect and subscribe to a test topic
+3. Subscribers disconnect (simulating offline clients)
+4. Publishers send messages while subscribers are offline
+5. Subscribers reconnect with persistent sessions
+6. Test validates that all messages are delivered to all subscribers
+
+**Features:**
+
+- Protocol version support: MQTT v5 and v3.1.1
+- Duplicate message detection with detailed tracking
+- Broker connectivity pre-testing
+- Automatic retry mechanism for missed messages
+- Enhanced CSV reporting with per-message tracking
+- Protocol-specific feature validation (session expiry, receive maximum)
+- Connection state tracking and error monitoring
+
+**Running the test:**
+The inflight test runs as part of the integration test suite:
+
+```bash
+npm run tc:integration
+```
+
+**Reports:**
+Test results are saved to:
+
+- `reports/custom_report.csv` - Enhanced per-message delivery tracking
+- `reports/custom_report_summary.csv` - Subscriber-level summary
+
+**No secrets required:** The test uses dynamically created accounts, eliminating the need for hardcoded credentials.
+
+### Cross-Repository Integration Testing
+
+The `test-integration-upstream-dynamic` job is automatically triggered when changes are pushed to the `tahoe-mqtt` repository. This ensures MQTT changes are validated against the full test suite.
+
+**How it works:**
+
+1. When `tahoe-mqtt` is built and pushed to `develop`/`main` or a tag is created
+2. The tahoe-mqtt workflow sends a `repository_dispatch` event to tahoe-tests
+3. The `test-integration-upstream-dynamic` job runs with the specific MQTT version being tested
+
+**Manual trigger:**
+
+- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
+- Click "Run workflow"
+- Set the following inputs:
+
+```
+upstream: 'true'
+```
+
+**Setup (for repository maintainers):**
+To enable cross-repository triggers, configure the `TAHOE_TESTS_DISPATCH_TOKEN` secret in the tahoe-mqtt repository with a GitHub Personal Access Token that has `Actions: write` permission on tahoe-tests.
 
 ## Code lint and format
 
@@ -259,16 +351,20 @@ TESTRAIL_API_KEY="<api_key>"
 
 Available in the `#notification-tahoe` slack channel.
 
-> **Note:** Configured in the CI pipelines only
+> **Note:** Configured in the GitHub Actions CI workflows only
 
-Required environment variables:
+Required repository secret:
 
 ```
 SLACK_WEBHOOK="https://hooks.slack.com/services/xxx/xxx/xxx"
-# optional
-UPSTREAM_MSG=$CI_COMMIT_MESSAGE
-UPSTREAM_COMMIT=$CI_COMMIT_SHA
-UPSTREAM_REF=$CI_BUILD_REF_NAME
+```
+
+Optional environment variables (automatically set in upstream integration tests):
+
+```
+UPSTREAM_MSG=${{ github.event.head_commit.message }}
+UPSTREAM_COMMIT=${{ github.sha }}
+UPSTREAM_REF=${{ github.ref_name }}
 ```
 
 Trigger:
