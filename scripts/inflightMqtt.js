@@ -303,6 +303,44 @@ class ConnectionTracker {
   }
 }
 
+async function testBrokerConnectivity(
+  brokerUrl,
+  username,
+  password,
+  protocolVersion
+) {
+  return new Promise((resolve, reject) => {
+    const clientId = `connectivity-test-${Date.now()}`;
+    const options = createConnectionOptions({
+      clientId,
+      username,
+      password,
+      protocolVersion,
+      isSubscriber: false,
+      sessionExpiry: 0,
+      maxInflight: 1
+    });
+    options.clean = true;
+    options.connectTimeout = 5000;
+
+    const client = mqtt.connect(brokerUrl, options);
+
+    client.on('connect', () => {
+      console.log(
+        `✓ Broker connectivity test successful at ${new Date().toISOString()}`
+      );
+      client.end(true);
+      resolve(true);
+    });
+
+    client.on('error', (err) => {
+      console.error(`✗ Broker connectivity test failed: ${err.message}`);
+      client.end(true);
+      reject(err);
+    });
+  });
+}
+
 // Parse command-line arguments with yargs
 function parseArgs() {
   const argv = yargs(hideBin(process.argv))
@@ -539,9 +577,50 @@ async function runTest() {
     // Initialize log file
     logStream = await fs.open(logFilePath, 'a');
 
+    process.on('SIGINT', async () => {
+      console.log(
+        '\n\n⚠️  Received SIGINT (Ctrl+C), shutting down gracefully...'
+      );
+
+      console.log('\n=== Current Test Statistics (Interrupted) ===');
+      const totalReceived = Object.values(receivedMessagesBySubscriber).reduce(
+        (sum, messages) => sum + messages.size,
+        0
+      );
+      console.log(`Messages received: ${totalReceived}`);
+      console.log(`Duplicate messages: ${duplicateMessageIds.size}`);
+
+      if (logStream) {
+        await logStream.close();
+        console.log('Log file saved');
+      }
+
+      console.log('Exiting...');
+      process.exit(0);
+    });
+
     // Initialize protocol validator and connection tracker
     const protocolValidator = new ProtocolValidator(protocolVersion);
     const connectionTracker = new ConnectionTracker();
+
+    const duplicateMessageIds = new Set();
+    const messageReceiveCount = new Map();
+
+    console.log('\n=== Testing Broker Connectivity ===');
+    try {
+      await testBrokerConnectivity(
+        brokerUrl,
+        username,
+        password,
+        protocolVersion
+      );
+    } catch (err) {
+      console.error('Aborting test due to broker connectivity failure');
+      if (logStream) {
+        await logStream.close();
+      }
+      process.exit(1);
+    }
 
     // Validate inputs
     if (numPublishers < 1 || numSubscribers < 1) {
@@ -681,6 +760,19 @@ async function runTest() {
 
       subscriber.on('message', (receivedTopic, message) => {
         const msg = message.toString();
+
+        const currentCount = messageReceiveCount.get(msg) || 0;
+        messageReceiveCount.set(msg, currentCount + 1);
+
+        if (currentCount > 0) {
+          duplicateMessageIds.add(msg);
+          console.log(
+            `⚠️  Duplicate message detected: ${msg} (received ${
+              currentCount + 1
+            } times)`
+          );
+        }
+
         console.log(
           `Subscriber ${clientIdSub} received on ${receivedTopic}: ${msg}`
         );
@@ -856,6 +948,19 @@ async function runTest() {
 
       newSubscriber.on('message', (receivedTopic, message) => {
         const msg = message.toString();
+
+        const currentCount = messageReceiveCount.get(msg) || 0;
+        messageReceiveCount.set(msg, currentCount + 1);
+
+        if (currentCount > 0) {
+          duplicateMessageIds.add(msg);
+          console.log(
+            `⚠️  Duplicate message detected: ${msg} (received ${
+              currentCount + 1
+            } times)`
+          );
+        }
+
         console.log(
           `Subscriber ${clientIdSub} received after reconnect on ${receivedTopic}: ${msg}`
         );
@@ -998,6 +1103,15 @@ async function runTest() {
       console.log(`Protocol: ${protocolValidator.getProtocolName()}`);
       console.log(`Total Messages Sent: ${totalMessagesSent}`);
       console.log(`Total Messages Received: ${totalMessagesReceived}`);
+      console.log(`Duplicate Messages Detected: ${duplicateMessageIds.size}`);
+      if (duplicateMessageIds.size > 0) {
+        const dupArray = Array.from(duplicateMessageIds);
+        console.log(
+          `Duplicate Message IDs: ${dupArray.slice(0, 20).join(', ')}${
+            dupArray.length > 20 ? '...' : ''
+          }`
+        );
+      }
       console.log(`Expected Messages per Subscriber: ${totalMessagesSent}`);
       console.log(
         `Total Expected Received: ${totalMessagesSent * numSubscribers}`
@@ -1064,20 +1178,72 @@ async function runTest() {
         allMessagesReceivedByAll ? 'Pass' : 'Fail'
       );
 
-      // Generate CSV report
+      // Generate enhanced CSV report with per-message tracking
       try {
-        const csvFields = ['Message Number', 'Sent Message'];
+        console.log('\nGenerating enhanced CSV report...');
+
+        const enhancedResults = sentMessagesList.map((sentMsg, index) => {
+          const msgId = index + 1;
+          const receivedBy = [];
+
+          Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
+            if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
+              if (receivedMessagesBySubscriber[subId].has(sentMsg)) {
+                receivedBy.push(subId);
+              }
+            }
+          });
+
+          const receiveCount = messageReceiveCount.get(sentMsg) || 0;
+          const isDuplicate = duplicateMessageIds.has(sentMsg);
+          const expectedReceivers = newSubscribers.length;
+          const status =
+            receivedBy.length === expectedReceivers
+              ? 'PASS'
+              : receivedBy.length > 0
+              ? 'PARTIAL'
+              : 'FAIL';
+
+          return {
+            'Message Number': msgId,
+            'Sent Message': sentMsg,
+            'Expected Receivers': expectedReceivers,
+            'Actual Receivers': receivedBy.length,
+            'Receive Count': receiveCount,
+            Status: isDuplicate ? `${status}-DUP` : status,
+            'Duplicate Count': isDuplicate ? receiveCount - receivedBy.length : 0,
+            'Subscriber Details': receivedBy.slice(0, 3).join(';') + (receivedBy.length > 3 ? '...' : '')
+          };
+        });
+
+        const enhancedFields = [
+          'Message Number',
+          'Sent Message',
+          'Expected Receivers',
+          'Actual Receivers',
+          'Receive Count',
+          'Status',
+          'Duplicate Count',
+          'Subscriber Details'
+        ];
+        const csvParser = new Parser({ fields: enhancedFields });
+        const csv = csvParser.parse(enhancedResults);
+        await fs.writeFile(csvReportPath, csv);
+        console.log(`✓ Enhanced CSV report saved to: ${csvReportPath}`);
+
+        const summaryFields = ['Message Number', 'Sent Message'];
         Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
           if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
-            csvFields.push(`Received by ${subId}`, `Status for ${subId}`);
+            summaryFields.push(`Received by ${subId}`, `Status for ${subId}`);
           }
         });
-        csvFields.push('Overall Status');
+        summaryFields.push('Overall Status');
 
-        const csvParser = new Parser({ fields: csvFields });
-        const csv = csvParser.parse(results);
-        await fs.writeFile(csvReportPath, csv);
-        console.log(`CSV report generated at: ${csvReportPath}`);
+        const summaryParser = new Parser({ fields: summaryFields });
+        const summaryCsv = summaryParser.parse(results);
+        const summaryPath = csvReportPath.replace('.csv', '_summary.csv');
+        await fs.writeFile(summaryPath, summaryCsv);
+        console.log(`✓ Summary CSV report saved to: ${summaryPath}`);
       } catch (err) {
         console.error('Failed to generate CSV report:', err.message);
       }
