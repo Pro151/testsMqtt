@@ -338,6 +338,9 @@ jobs:
       MQTT_INFLIGHT_QOS: ${{ secrets.MQTT_INFLIGHT_QOS }}
       MQTT_INFLIGHT_MESSAGES_PER_PUB: ${{ secrets.MQTT_INFLIGHT_MESSAGES_PER_PUB }}
       MQTT_INFLIGHT_STORE_QOS0: 'true'
+      GITHUB_SERVER_URL: ${{ github.server_url }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      GITHUB_RUN_ID: ${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
@@ -379,8 +382,11 @@ jobs:
           retention-days: 7
       - name: Slack notify
         if: ${{ always() }}
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
         run: |
           node ./lib/slack.js mqtt-inflight || echo "Slack notification failed"
+        continue-on-error: true
 
   test-le-integration-static:
     name: test-le-integration-static
