@@ -385,7 +385,9 @@ export default function testInflightMqtt() {
     };
     ensureDir(csvReportPath);
 
-    const mqttUrl = this.url.replace('https://', 'ws://').replace(':443', ':1882');
+    const mqttUrl = this.url
+      .replace('https://', 'ws://')
+      .replace(':443', ':1882');
 
     const { authenticate } = await import(
       '../../src/integration/handlers/keycloak.js'

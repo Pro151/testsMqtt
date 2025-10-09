@@ -268,6 +268,7 @@ The MQTT inflight message delivery test validates that the broker correctly queu
 **Test Location:** `tests/integration/inflightMqtt.spec.js`
 
 **How it works:**
+
 1. Dynamically creates publisher and subscriber accounts with appropriate permissions
 2. Subscribers connect and subscribe to a test topic
 3. Subscribers disconnect (simulating offline clients)
@@ -276,6 +277,7 @@ The MQTT inflight message delivery test validates that the broker correctly queu
 6. Test validates that all messages are delivered to all subscribers
 
 **Features:**
+
 - Protocol version support: MQTT v5 and v3.1.1
 - Duplicate message detection with detailed tracking
 - Broker connectivity pre-testing
@@ -286,12 +288,14 @@ The MQTT inflight message delivery test validates that the broker correctly queu
 
 **Running the test:**
 The inflight test runs as part of the integration test suite:
+
 ```bash
 npm run tc:integration
 ```
 
 **Reports:**
 Test results are saved to:
+
 - `reports/custom_report.csv` - Enhanced per-message delivery tracking
 - `reports/custom_report_summary.csv` - Subscriber-level summary
 
