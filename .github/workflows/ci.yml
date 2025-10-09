@@ -3,43 +3,43 @@ name: CI
 on:
   push:
     branches:
-      - "**"
+      - '**'
   pull_request:
     branches:
-      - "**"
+      - '**'
   repository_dispatch:
-      types: [upstream-integration-test]
+    types: [upstream-integration-test]
   workflow_dispatch:
     inputs:
       RUN:
-        description: "Run integration dynamic (yes/no)"
+        description: 'Run integration dynamic (yes/no)'
         required: false
-        default: "yes"
+        default: 'yes'
       CYPRESS:
-        description: "Cypress mode (dynamic/static)"
+        description: 'Cypress mode (dynamic/static)'
         required: false
-        default: "dynamic"
+        default: 'dynamic'
       UPSTREAM:
-        description: "Run upstream integration dynamic (true/false)"
+        description: 'Run upstream integration dynamic (true/false)'
         required: false
-        default: "false"
+        default: 'false'
       STRESS:
-        description: "Run stress tests (yes/no)"
+        description: 'Run stress tests (yes/no)'
         required: false
-        default: "no"
+        default: 'no'
       MQTT_INFLIGHT_TEST:
-        description: "Run mqtt inflight (yes/no)"
+        description: 'Run mqtt inflight (yes/no)'
         required: false
-        default: "no"
+        default: 'no'
       ENVIRONMENT:
-        description: "Target environment (dynamic/static/integration)"
+        description: 'Target environment (dynamic/static/integration)'
         required: false
-        default: "dynamic"
+        default: 'dynamic'
 
 env:
   # default environment values; override with repository secrets where needed
-  NODE_TLS_REJECT_UNAUTHORIZED: "0"
-  TEST_USERNAME: "admin"
+  NODE_TLS_REJECT_UNAUTHORIZED: '0'
+  TEST_USERNAME: 'admin'
 
 jobs:
   eslint-ci-tests:
@@ -52,8 +52,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: '20'
+          cache: 'npm'
 
       - name: Install build dependencies (for node-gyp and cppzst)
         run: |
@@ -67,8 +67,8 @@ jobs:
         env:
           KAFKAJS_NO_ZSTD: 1
           CXX: g++
-          CXXFLAGS: "-std=c++17"
-          CPPFLAGS: "-std=c++17"
+          CXXFLAGS: '-std=c++17'
+          CPPFLAGS: '-std=c++17'
         run: npm ci --legacy-peer-deps
 
       - name: Run ESLint
@@ -88,8 +88,8 @@ jobs:
     needs: eslint-ci-tests
     if: ${{ always() }} # run even if lint failed
     env:
-      NODE_TLS_REJECT_UNAUTHORIZED: "0"
-      TEST_USERNAME: "admin"
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
+      TEST_USERNAME: 'admin'
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
       TEST_URL: ${{ secrets.TEST_URL }}
     steps:
@@ -99,8 +99,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: '20'
+          cache: 'npm'
 
       - name: Install build deps (like GitLab did)
         run: |
@@ -146,7 +146,7 @@ jobs:
       (github.event_name == 'pull_request' || github.event_name == 'push')
     env:
       ENVIRONMENT: dynamic
-      TEST_URL: "https://ui:443"
+      TEST_URL: 'https://ui:443'
       TEST_USERNAME: admin
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
       KAFKA_URL: ${{ secrets.KAFKA_URL }}
@@ -162,8 +162,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: '20'
+          cache: 'npm'
 
       - name: Install build dependencies
         run: |
@@ -222,8 +222,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: '20'
+          cache: 'npm'
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -268,16 +268,16 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.CYPRESS == 'static' || github.event.inputs.ENVIRONMENT == 'static') }}
     env:
-      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
       TEST_URL: ${{ secrets.TEST_URL }}
-      TEST_USERNAME: "admin"
+      TEST_USERNAME: 'admin'
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: '20'
+          cache: 'npm'
       - name: Install deps
         run: npm ci
       - name: Run static cypress tests
@@ -293,10 +293,10 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.STRESS == 'yes' }}
     env:
-      RAMPUP_DELAY: "1s"
-      RAMPUP_SIZE: "10"
-      REQUEST_TIMEOUT: "20s"
-      GLOBAL_TIMEOUT: "300s"
+      RAMPUP_DELAY: '1s'
+      RAMPUP_SIZE: '10'
+      REQUEST_TIMEOUT: '20s'
+      GLOBAL_TIMEOUT: '300s'
     steps:
       - uses: actions/checkout@v4
       - name: Install small runtime deps (alpine-like in Ubuntu)
@@ -336,7 +336,7 @@ jobs:
       MQTT_INFLIGHT_MAX_INFLIGHT: ${{ secrets.MQTT_INFLIGHT_MAX_INFLIGHT }}
       MQTT_INFLIGHT_QOS: ${{ secrets.MQTT_INFLIGHT_QOS }}
       MQTT_INFLIGHT_MESSAGES_PER_PUB: ${{ secrets.MQTT_INFLIGHT_MESSAGES_PER_PUB }}
-      MQTT_INFLIGHT_STORE_QOS0: "true"
+      MQTT_INFLIGHT_STORE_QOS0: 'true'
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
@@ -386,18 +386,18 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ENVIRONMENT == 'integration' }}
     env:
-      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
       TEST_URL: ${{ secrets.TEST_URL }}
       LE_TEST_URL: ${{ secrets.LE_TEST_URL }}
-      TEST_USERNAME: "admin"
+      TEST_USERNAME: 'admin'
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
       CUSTOM_KEYCLOAK_PASSWORD: ${{ secrets.CUSTOM_KEYCLOAK_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: '20'
+          cache: 'npm'
       - name: Unzip and deps
         run: |
           npm run unzip
