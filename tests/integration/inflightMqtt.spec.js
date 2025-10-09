@@ -385,9 +385,7 @@ export default function testInflightMqtt() {
     };
     ensureDir(csvReportPath);
 
-    const mqttUrl = this.url
-      .replace('https://', 'ws://')
-      .replace(':443', ':1882');
+    const mqttUrl = this.mqttUrl;
 
     const { authenticate } = await import(
       '../../src/integration/handlers/keycloak.js'
@@ -421,7 +419,7 @@ export default function testInflightMqtt() {
       });
     }
 
-    await accHandler.wait(3);
+    await accHandler.wait(5);
 
     const accounts = await accHandler.getAllAccounts();
     for (const pub of publisherAccounts) {
@@ -443,7 +441,7 @@ export default function testInflightMqtt() {
       expect(res.status).to.equal(200);
     }
 
-    await accHandler.wait(3);
+    await accHandler.wait(5);
 
     const protocolValidator = new ProtocolValidator(protocolVersion);
     const connectionTracker = new ConnectionTracker();

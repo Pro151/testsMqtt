@@ -373,6 +373,7 @@ describe('Litmus UNS', function () {
   describe('MQTT Inflight Message Delivery', function () {
     before(function () {
       this.url = env.url;
+      this.mqttUrl = env.getMqttUrl();
     });
 
     afterEach(async function () {
