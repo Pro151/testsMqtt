@@ -380,8 +380,7 @@ function parseArgs() {
     })
     .option('validateProtocolFeatures', {
       type: 'boolean',
-      default:
-        process.env.MQTT_INFLIGHT_VALIDATE_FEATURES === 'true' || false,
+      default: process.env.MQTT_INFLIGHT_VALIDATE_FEATURES === 'true' || false,
       description: 'Enable detailed protocol-specific feature validation'
     })
     .parseSync();
@@ -564,7 +563,9 @@ async function runTest() {
     console.log(`Protocol: ${protocolValidator.getProtocolName()}`);
     console.log(`Protocol Version Number: ${protocolVersion}`);
     console.log(
-      `Protocol Feature Validation: ${validateProtocolFeatures ? 'Enabled' : 'Disabled'}`
+      `Protocol Feature Validation: ${
+        validateProtocolFeatures ? 'Enabled' : 'Disabled'
+      }`
     );
     console.log(`\nTest Configuration:
       - Broker: ${brokerUrl}

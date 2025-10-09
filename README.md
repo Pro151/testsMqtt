@@ -294,12 +294,14 @@ MQTT_INFLIGHT_VALIDATE_FEATURES: '<true or false>' (default: false)
 ```
 
 **Protocol Versions:**
+
 - `5`: MQTT v5 with session expiry interval and receive maximum properties
 - `4`: MQTT v3.1.1 with cleanSession flag
 - `3`: MQTT v3.1 (legacy)
 
 **Feature Validation:**
 When enabled, validates protocol-specific features such as:
+
 - Session expiry configuration (v5 only)
 - Receive maximum settings (v5 only)
 - Persistent session behavior (both v5 and v3.1.1)
