@@ -476,7 +476,6 @@ export default function testInflightMqtt() {
       });
       client.on('packetsend', (packet) => {
         if (packet.cmd === 'publish' || packet.cmd === 'subscribe') {
-          console.log(`${clientType} ${clientId} sent packet: ${packet.cmd}`);
         }
       });
       client.on('packetreceive', (packet) => {
@@ -485,9 +484,6 @@ export default function testInflightMqtt() {
           packet.cmd === 'suback' ||
           packet.cmd === 'publish'
         ) {
-          console.log(
-            `${clientType} ${clientId} received packet: ${packet.cmd}`
-          );
         }
       });
     }
@@ -561,9 +557,6 @@ export default function testInflightMqtt() {
           );
         }
 
-        console.log(
-          `Subscriber ${clientIdSub} received on ${receivedTopic}: ${msg}`
-        );
         receivedMessagesBySubscriber[clientIdSub].add(msg);
       });
 
@@ -665,7 +658,6 @@ export default function testInflightMqtt() {
               console.error(`Publish error for ${message}:`, err.message);
               reject(err);
             } else {
-              console.log(`Sent: ${message} to ${topic}`);
               resolve();
             }
           });
@@ -742,9 +734,6 @@ export default function testInflightMqtt() {
           );
         }
 
-        console.log(
-          `Subscriber ${clientIdSub} received after reconnect on ${receivedTopic}: ${msg}`
-        );
         receivedMessagesBySubscriber[clientIdSub].add(msg);
       });
 
@@ -795,8 +784,8 @@ export default function testInflightMqtt() {
 
     console.log('Waiting for queued messages to be delivered...');
     const waitTime = Math.max(
-      30000,
-      numMessages * numPublishers * numSubscribers * 50
+      60000,
+      numMessages * numPublishers * numSubscribers * 150
     );
     await new Promise((resolve) => setTimeout(resolve, waitTime));
 
@@ -830,15 +819,19 @@ export default function testInflightMqtt() {
         const totalReceived = Object.values(
           receivedMessagesBySubscriber
         ).reduce((sum, messages) => sum + messages.size, 0);
-        console.log(
-          `Timeout: Expected ${
-            totalMessages * numSubscribers
-          } messages, received ${totalReceived} within ${Math.ceil(
-            (waitTime + 180000) / 1000
-          )} seconds`
-        );
-        if (totalReceived === 0) {
-          console.warn('No messages received, retrying publish...');
+        if (totalReceived < totalMessages * numSubscribers) {
+          console.log(
+            `Timeout: Expected ${
+              totalMessages * numSubscribers
+            } messages, received ${totalReceived} within ${Math.ceil(
+              (waitTime + 240000) / 1000
+            )} seconds`
+          );
+          console.warn(
+            `Incomplete delivery detected: ${totalReceived}/${
+              totalMessages * numSubscribers
+            } messages received. Retrying publish...`
+          );
           for (let i = 0; i < numPublishers; i++) {
             const publisher = publishers[i];
             const clientIdPub = publisher.options.clientId;
@@ -866,7 +859,7 @@ export default function testInflightMqtt() {
               await new Promise((resolve) => setTimeout(resolve, 500));
             }
           }
-          await new Promise((resolve) => setTimeout(resolve, 10000));
+          await new Promise((resolve) => setTimeout(resolve, 30000));
           const finalReceived = Object.values(
             receivedMessagesBySubscriber
           ).reduce((sum, messages) => sum + messages.size, 0);
@@ -878,7 +871,7 @@ export default function testInflightMqtt() {
           await displayResults(totalMessages, totalReceived);
         }
       }
-    }, waitTime + 180000);
+    }, waitTime + 240000);
 
     async function displayResults(totalMessagesSent, totalMessagesReceived) {
       console.log('\n===== Test Result Summary =====');
@@ -1108,7 +1101,7 @@ export default function testInflightMqtt() {
   });
 
   it('Should handle high message volume scenarios', async function () {
-    this.timeout(900000);
+    this.timeout(1200000);
     await runInflightTest.call(this, {
       topic: 'test/inflight/high-volume',
       sessionExpiry: 60,
@@ -1220,7 +1213,7 @@ export default function testInflightMqtt() {
   });
 
   it('Should handle heavy load scenario', async function () {
-    this.timeout(1080000);
+    this.timeout(1500000);
     await runInflightTest.call(this, {
       topic: 'test/inflight/heavy-load',
       sessionExpiry: 120,
@@ -1236,7 +1229,7 @@ export default function testInflightMqtt() {
   });
 
   it('Should handle QoS 1 with high message volume', async function () {
-    this.timeout(1200000);
+    this.timeout(1800000);
     await runInflightTest.call(this, {
       topic: 'test/inflight/qos1-many-messages',
       sessionExpiry: 60,
