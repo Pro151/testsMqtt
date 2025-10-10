@@ -474,18 +474,6 @@ export default function testInflightMqtt() {
       client.on('disconnect', () => {
         connectionTracker.trackConnection(clientId, 'disconnected');
       });
-      client.on('packetsend', (packet) => {
-        if (packet.cmd === 'publish' || packet.cmd === 'subscribe') {
-        }
-      });
-      client.on('packetreceive', (packet) => {
-        if (
-          packet.cmd === 'puback' ||
-          packet.cmd === 'suback' ||
-          packet.cmd === 'publish'
-        ) {
-        }
-      });
     }
 
     for (let i = 0; i < numSubscribers; i++) {
@@ -850,7 +838,6 @@ export default function testInflightMqtt() {
                       );
                       reject(err);
                     } else {
-                      console.log(`Retry sent: ${message} to ${topic}`);
                       resolve();
                     }
                   }
