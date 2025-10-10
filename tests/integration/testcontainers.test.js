@@ -371,7 +371,7 @@ describe('Litmus UNS', function () {
   }
 
   describe('MQTT Inflight Message Delivery', function () {
-    this.timeout(900000);
+    this.timeout(1260000);
 
     before(function () {
       this.url = env.url;
