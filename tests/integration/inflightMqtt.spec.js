@@ -446,7 +446,9 @@ export default function testInflightMqtt() {
       - Store QoS 0: ${storeQoS0}
       - Persistent Session: Enabled (clean: false)
       - Expected Messages per Subscriber: ${numPublishers * numMessages}
-      - Total Expected Received Messages: ${numPublishers * numMessages * numSubscribers}\n`);
+      - Total Expected Received Messages: ${
+        numPublishers * numMessages * numSubscribers
+      }\n`);
 
     const duplicateMessageIds = new Set();
     const messageReceiveCount = new Map();
@@ -792,7 +794,10 @@ export default function testInflightMqtt() {
     console.log('All subscribers have resubscribed');
 
     console.log('Waiting for queued messages to be delivered...');
-    const waitTime = Math.max(30000, numMessages * numPublishers * numSubscribers * 50);
+    const waitTime = Math.max(
+      30000,
+      numMessages * numPublishers * numSubscribers * 50
+    );
     await new Promise((resolve) => setTimeout(resolve, waitTime));
 
     const totalMessages = numPublishers * numMessages;
@@ -828,7 +833,9 @@ export default function testInflightMqtt() {
         console.log(
           `Timeout: Expected ${
             totalMessages * numSubscribers
-          } messages, received ${totalReceived} within ${Math.ceil((waitTime + 180000) / 1000)} seconds`
+          } messages, received ${totalReceived} within ${Math.ceil(
+            (waitTime + 180000) / 1000
+          )} seconds`
         );
         if (totalReceived === 0) {
           console.warn('No messages received, retrying publish...');
