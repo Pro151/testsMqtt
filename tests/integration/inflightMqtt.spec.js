@@ -538,11 +538,6 @@ export default function testInflightMqtt() {
 
         if (currentCount > 0) {
           duplicateMessageIds.add(msg);
-          console.log(
-            `⚠️  Duplicate message detected: ${msg} (received ${
-              currentCount + 1
-            } times)`
-          );
         }
 
         receivedMessagesBySubscriber[clientIdSub].add(msg);
@@ -715,11 +710,6 @@ export default function testInflightMqtt() {
 
         if (currentCount > 0) {
           duplicateMessageIds.add(msg);
-          console.log(
-            `⚠️  Duplicate message detected: ${msg} (received ${
-              currentCount + 1
-            } times)`
-          );
         }
 
         receivedMessagesBySubscriber[clientIdSub].add(msg);
@@ -786,11 +776,6 @@ export default function testInflightMqtt() {
         (sum, messages) => sum + messages.size,
         0
       );
-      console.log(
-        `Checking message count: totalReceived=${totalReceived}, expected=${
-          totalMessages * numSubscribers
-        }`
-      );
       if (totalReceived >= totalMessages * numSubscribers) {
         console.log('All messages received, ending test');
         clearInterval(intervalId);
@@ -815,38 +800,51 @@ export default function testInflightMqtt() {
               (waitTime + 240000) / 1000
             )} seconds`
           );
-          console.warn(
-            `Incomplete delivery detected: ${totalReceived}/${
-              totalMessages * numSubscribers
-            } messages received. Retrying publish...`
-          );
-          for (let i = 0; i < numPublishers; i++) {
-            const publisher = publishers[i];
-            const clientIdPub = publisher.options.clientId;
-            for (let j = 1; j <= numMessages; j++) {
-              const message = sentMessagesByPublisher[clientIdPub][j - 1];
-              await new Promise((resolve, reject) => {
-                publisher.publish(
-                  topic,
-                  message,
-                  { qos, retain: false },
-                  (err) => {
-                    if (err) {
-                      console.error(
-                        `Retry publish error for ${message}:`,
-                        err.message
-                      );
-                      reject(err);
-                    } else {
-                      resolve();
-                    }
-                  }
-                );
-              });
-              await new Promise((resolve) => setTimeout(resolve, 500));
+          
+          const incompleteSubscribers = [];
+          Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
+            if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
+              const receivedCount = receivedMessagesBySubscriber[subId].size;
+              if (receivedCount < totalMessages) {
+                incompleteSubscribers.push(subId);
+              }
             }
+          });
+          
+          if (incompleteSubscribers.length > 0) {
+            console.warn(
+              `Incomplete delivery for ${incompleteSubscribers.length} subscriber(s): ${incompleteSubscribers.join(', ')}. Retrying publish...`
+            );
+            
+            for (let i = 0; i < numPublishers; i++) {
+              const publisher = publishers[i];
+              const clientIdPub = publisher.options.clientId;
+              for (let j = 1; j <= numMessages; j++) {
+                const message = sentMessagesByPublisher[clientIdPub][j - 1];
+                await new Promise((resolve, reject) => {
+                  publisher.publish(
+                    topic,
+                    message,
+                    { qos, retain: false },
+                    (err) => {
+                      if (err) {
+                        console.error(
+                          `Retry publish error for ${message}:`,
+                          err.message
+                        );
+                        reject(err);
+                      } else {
+                        resolve();
+                      }
+                    }
+                  );
+                });
+                await new Promise((resolve) => setTimeout(resolve, 500));
+              }
+            }
+            await new Promise((resolve) => setTimeout(resolve, 30000));
           }
-          await new Promise((resolve) => setTimeout(resolve, 30000));
+          
           const finalReceived = Object.values(
             receivedMessagesBySubscriber
           ).reduce((sum, messages) => sum + messages.size, 0);
@@ -946,13 +944,18 @@ export default function testInflightMqtt() {
     async function closeConnections() {
       try {
         await Promise.all([
+          ...subscribers.map(
+            (sub) =>
+              new Promise((resolve) => {
+                sub.end(true, {}, () => {
+                  resolve();
+                });
+              })
+          ),
           ...newSubscribers.map(
             (sub) =>
               new Promise((resolve) => {
                 sub.end(true, {}, () => {
-                  console.log(
-                    `Subscriber ${sub.options.clientId} connection closed`
-                  );
                   resolve();
                 });
               })
@@ -961,9 +964,6 @@ export default function testInflightMqtt() {
             (pub) =>
               new Promise((resolve) => {
                 pub.end(true, {}, () => {
-                  console.log(
-                    `Publisher ${pub.options.clientId} connection closed`
-                  );
                   resolve();
                 });
               })
