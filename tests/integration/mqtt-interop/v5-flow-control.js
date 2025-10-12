@@ -3,15 +3,20 @@ import { createMqttClient, waitForConnection, sleep } from './helpers.js';
 
 const expect = chai.expect;
 
-export default function (mqttUrl, clientUsername, clientPassword) {
+export default function () {
   it('Should enforce receive maximum #C0000016', async function () {
     this.timeout(10000);
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      properties: {
-        receiveMaximum: 5
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        properties: {
+          receiveMaximum: 5
+        }
       }
-    });
+    );
     await waitForConnection(client);
     expect(client.options.properties.receiveMaximum).to.equal(5);
 
@@ -27,12 +32,17 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should respect maximum packet size #C0000017', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      properties: {
-        maximumPacketSize: 1024
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        properties: {
+          maximumPacketSize: 1024
+        }
       }
-    });
+    );
     await waitForConnection(client);
     expect(client.options.properties.maximumPacketSize).to.equal(1024);
 

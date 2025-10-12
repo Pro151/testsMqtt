@@ -7,11 +7,16 @@ import {
 
 const expect = chai.expect;
 
-export default function (mqttUrl, clientUsername, clientPassword) {
+export default function () {
   it('Should match single-level wildcard (+) #C0000008', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const baseTopic = `test/wildcard/${Date.now()}`;
@@ -28,9 +33,14 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should match multi-level wildcard (#) #C0000009', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const baseTopic = `test/multilevel/${Date.now()}`;
@@ -45,9 +55,14 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should combine wildcards correctly #C0000010', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const baseTopic = `test/combined/${Date.now()}`;

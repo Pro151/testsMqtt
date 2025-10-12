@@ -3,17 +3,22 @@ import { createMqttClient, waitForConnection } from './helpers.js';
 
 const expect = chai.expect;
 
-export default function (mqttUrl, clientUsername, clientPassword) {
+export default function () {
   it('Should preserve user properties in CONNECT #C0000013', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      properties: {
-        userProperties: {
-          clientType: 'test',
-          version: '1.0'
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        properties: {
+          userProperties: {
+            clientType: 'test',
+            version: '1.0'
+          }
         }
       }
-    });
+    );
     await waitForConnection(client);
     expect(client.options.properties.userProperties).to.have.property(
       'clientType'
@@ -25,9 +30,14 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should preserve user properties in PUBLISH #C0000014', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5
+      }
+    );
     await waitForConnection(client);
 
     const topic = `test/userprops/${Date.now()}`;
@@ -59,18 +69,18 @@ export default function (mqttUrl, clientUsername, clientPassword) {
 
   it('Should preserve user properties end-to-end #C0000015', async function () {
     const publisher = createMqttClient(
-      mqttUrl,
-      clientUsername,
-      clientPassword,
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
       {
         protocolVersion: 5,
         clientId: `pub_${Date.now()}`
       }
     );
     const subscriber = createMqttClient(
-      mqttUrl,
-      clientUsername,
-      clientPassword,
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
       {
         protocolVersion: 5,
         clientId: `sub_${Date.now()}`

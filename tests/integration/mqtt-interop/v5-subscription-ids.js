@@ -3,11 +3,16 @@ import { createMqttClient, waitForConnection } from './helpers.js';
 
 const expect = chai.expect;
 
-export default function (mqttUrl, clientUsername, clientPassword) {
+export default function () {
   it('Should track subscription identifiers #C0000020', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5
+      }
+    );
     await waitForConnection(client);
 
     const topic = `test/subid/${Date.now()}`;

@@ -7,11 +7,16 @@ import {
 
 const expect = chai.expect;
 
-export default function (mqttUrl, clientUsername, clientPassword) {
+export default function () {
   it('Should deliver message with QoS 0 #C0000003', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const topic = `test/qos0/${Date.now()}`;
@@ -26,9 +31,14 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should deliver message with QoS 1 #C0000004', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const topic = `test/qos1/${Date.now()}`;
@@ -43,9 +53,14 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should deliver message with QoS 2 #C0000005', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const topic = `test/qos2/${Date.now()}`;

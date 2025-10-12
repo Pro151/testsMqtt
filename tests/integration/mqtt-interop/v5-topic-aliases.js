@@ -3,14 +3,19 @@ import { createMqttClient, waitForConnection } from './helpers.js';
 
 const expect = chai.expect;
 
-export default function (mqttUrl, clientUsername, clientPassword) {
+export default function () {
   it('Should use topic alias correctly #C0000018', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      properties: {
-        topicAliasMaximum: 10
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        properties: {
+          topicAliasMaximum: 10
+        }
       }
-    });
+    );
     await waitForConnection(client);
 
     const topic = `test/alias/${Date.now()}`;
@@ -26,12 +31,17 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should reuse topic alias #C0000019', async function () {
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      properties: {
-        topicAliasMaximum: 10
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        properties: {
+          topicAliasMaximum: 10
+        }
       }
-    });
+    );
     await waitForConnection(client);
 
     const topic = `test/reuse_alias/${Date.now()}`;

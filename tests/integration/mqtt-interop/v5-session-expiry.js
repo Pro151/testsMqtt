@@ -3,18 +3,23 @@ import { createMqttClient, waitForConnection } from './helpers.js';
 
 const expect = chai.expect;
 
-export default function (mqttUrl, clientUsername, clientPassword) {
+export default function () {
   it('Should respect session expiry interval #C0000011', async function () {
     this.timeout(10000);
     const clientId = `expiry_${Date.now()}`;
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      clientId: clientId,
-      clean: false,
-      properties: {
-        sessionExpiryInterval: 5
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        clientId: clientId,
+        clean: false,
+        properties: {
+          sessionExpiryInterval: 5
+        }
       }
-    });
+    );
     await waitForConnection(client);
     expect(client.options.properties.sessionExpiryInterval).to.equal(5);
     await client.end(false);
@@ -22,14 +27,19 @@ export default function (mqttUrl, clientUsername, clientPassword) {
 
   it('Should handle zero session expiry #C0000012', async function () {
     const clientId = `zero_expiry_${Date.now()}`;
-    const client = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      clientId: clientId,
-      clean: true,
-      properties: {
-        sessionExpiryInterval: 0
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        clientId: clientId,
+        clean: true,
+        properties: {
+          sessionExpiryInterval: 0
+        }
       }
-    });
+    );
     await waitForConnection(client);
     expect(client.options.properties.sessionExpiryInterval).to.equal(0);
     await client.end();
