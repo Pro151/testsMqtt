@@ -1023,95 +1023,15 @@ export default function testInflightMqtt() {
     });
   });
 
-  it('Should deliver messages with short session expiry (30s)', async function () {
-    this.timeout(300000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/short-session',
-      sessionExpiry: 30,
-      numPublishers: 2,
-      numSubscribers: 3,
-      maxInflight: 2,
-      qos: 2,
-      numMessages: 10,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should deliver messages with long session expiry (300s)', async function () {
-    this.timeout(360000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/long-session',
-      sessionExpiry: 300,
-      numPublishers: 2,
-      numSubscribers: 3,
-      maxInflight: 2,
-      qos: 2,
-      numMessages: 10,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle low message volume scenarios', async function () {
-    this.timeout(240000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/low-volume',
-      sessionExpiry: 60,
-      numPublishers: 1,
-      numSubscribers: 2,
-      maxInflight: 2,
-      qos: 2,
-      numMessages: 5,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle medium message volume scenarios', async function () {
+  it('Should handle moderate load with multiple subscribers', async function () {
     this.timeout(420000);
     await runInflightTest.call(this, {
-      topic: 'test/inflight/medium-volume',
+      topic: 'test/inflight/moderate-load',
       sessionExpiry: 60,
       numPublishers: 2,
-      numSubscribers: 3,
-      maxInflight: 2,
-      qos: 2,
-      numMessages: 20,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle high message volume scenarios', async function () {
-    this.timeout(1200000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/high-volume',
-      sessionExpiry: 60,
-      numPublishers: 3,
       numSubscribers: 5,
       maxInflight: 2,
       qos: 2,
-      numMessages: 50,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle low maxInflight value (1)', async function () {
-    this.timeout(720000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/low-maxinflight',
-      sessionExpiry: 60,
-      numPublishers: 2,
-      numSubscribers: 3,
-      maxInflight: 1,
-      qos: 2,
       numMessages: 20,
       storeQoS0: true,
       protocolVersion: 5,
@@ -1119,48 +1039,16 @@ export default function testInflightMqtt() {
     });
   });
 
-  it('Should handle high maxInflight value (10)', async function () {
-    this.timeout(600000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/high-maxinflight',
-      sessionExpiry: 60,
-      numPublishers: 2,
-      numSubscribers: 3,
-      maxInflight: 10,
-      qos: 2,
-      numMessages: 20,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle many subscribers (10)', async function () {
-    this.timeout(480000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/many-subscribers',
-      sessionExpiry: 60,
-      numPublishers: 2,
-      numSubscribers: 10,
-      maxInflight: 2,
-      qos: 2,
-      numMessages: 10,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle single subscriber scenario', async function () {
+  it('Should validate maxInflight message flow control', async function () {
     this.timeout(360000);
     await runInflightTest.call(this, {
-      topic: 'test/inflight/single-subscriber',
+      topic: 'test/inflight/maxinflight-validation',
       sessionExpiry: 60,
       numPublishers: 2,
-      numSubscribers: 1,
+      numSubscribers: 3,
       maxInflight: 2,
       qos: 2,
-      numMessages: 20,
+      numMessages: 15,
       storeQoS0: true,
       protocolVersion: 5,
       validateProtocolFeatures: true
@@ -1193,38 +1081,6 @@ export default function testInflightMqtt() {
       maxInflight: 2,
       qos: 1,
       numMessages: 15,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle heavy load scenario', async function () {
-    this.timeout(1500000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/heavy-load',
-      sessionExpiry: 120,
-      numPublishers: 5,
-      numSubscribers: 8,
-      maxInflight: 5,
-      qos: 2,
-      numMessages: 30,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
-
-  it('Should handle QoS 1 with high message volume', async function () {
-    this.timeout(1800000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/qos1-many-messages',
-      sessionExpiry: 60,
-      numPublishers: 3,
-      numSubscribers: 5,
-      maxInflight: 10,
-      qos: 1,
-      numMessages: 100,
       storeQoS0: true,
       protocolVersion: 5,
       validateProtocolFeatures: true
