@@ -261,30 +261,45 @@ REQUEST_TIMEOUT: '20s'
 GLOBAL_TIMEOUT: '300s'
 ```
 
-#### MQTT Inflight Tests
+#### MQTT Inflight Message Delivery Tests
 
-- Navigate to [Actions > CI](https://github.com/litmusautomation/tahoe-tests/actions/workflows/ci.yml)
-- Click "Run workflow"
-- Set the following inputs:
+The MQTT inflight message delivery test validates that the broker correctly queues and delivers messages to offline subscribers when they reconnect.
 
-```
-mqtt_inflight: 'yes'
+**Test Location:** `tests/integration/inflightMqtt.spec.js`
+
+**How it works:**
+
+1. Dynamically creates publisher and subscriber accounts with appropriate permissions
+2. Subscribers connect and subscribe to a test topic
+3. Subscribers disconnect (simulating offline clients)
+4. Publishers send messages while subscribers are offline
+5. Subscribers reconnect with persistent sessions
+6. Test validates that all messages are delivered to all subscribers
+
+**Features:**
+
+- Protocol version support: MQTT v5 and v3.1.1
+- Duplicate message detection with detailed tracking
+- Broker connectivity pre-testing
+- Automatic retry mechanism for missed messages
+- Enhanced CSV reporting with per-message tracking
+- Protocol-specific feature validation (session expiry, receive maximum)
+- Connection state tracking and error monitoring
+
+**Running the test:**
+The inflight test runs as part of the integration test suite:
+
+```bash
+npm run tc:integration
 ```
 
-Required repository secrets:
+**Reports:**
+Test results are saved to:
 
-```
-MQTT_INFLIGHT_BROKER: '<broker_url>'
-MQTT_INFLIGHT_TOPIC: '<topic>'
-MQTT_INFLIGHT_USERNAME: '<username>'
-MQTT_INFLIGHT_PASSWORD: '<password>'
-MQTT_INFLIGHT_SESSION_EXPIRY: '<seconds>'
-MQTT_INFLIGHT_PUBLISHERS: '<num>'
-MQTT_INFLIGHT_SUBS: '<num>'
-MQTT_INFLIGHT_MAX_INFLIGHT: '<num>'
-MQTT_INFLIGHT_QOS: '<0, 1 or 2>'
-MQTT_INFLIGHT_MESSAGES_PER_PUB: '<num>'
-```
+- `reports/custom_report.csv` - Enhanced per-message delivery tracking
+- `reports/custom_report_summary.csv` - Subscriber-level summary
+
+**No secrets required:** The test uses dynamically created accounts, eliminating the need for hardcoded credentials.
 
 ### Cross-Repository Integration Testing
 

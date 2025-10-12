@@ -18,6 +18,7 @@ import testTools from './tools.spec.js';
 import testUNS from './uns.spec.js';
 import testRulesStructureTopics from './uns.rules.spec.js';
 import testSpecificCases from './specific.spec.js';
+import testInflightMqtt from './inflightMqtt.spec.js';
 
 const expect = chai.expect;
 const envType = process.env.ENVIRONMENT || 'dynamic';
@@ -368,4 +369,19 @@ describe('Litmus UNS', function () {
       testSpecificCases();
     });
   }
+
+  describe('MQTT Inflight Message Delivery', function () {
+    this.timeout(1500000);
+
+    before(function () {
+      this.url = env.url;
+      this.mqttUrl = env.getMqttUrl();
+    });
+
+    afterEach(async function () {
+      return testrail.saveResult(this.currentTest);
+    });
+
+    testInflightMqtt();
+  });
 });

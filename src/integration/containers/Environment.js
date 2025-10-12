@@ -16,7 +16,9 @@ const WEBUI_IMAGE =
   'us-east1-docker.pkg.dev/litmus-public/tahoe-dev/tahoe-webui';
 const KEYCLOAK_IMAGE =
   'us-east1-docker.pkg.dev/litmus-public/tahoe-dev/tahoe-keycloak';
-const MQTT_IMAGE = process.env.MQTT_IMAGE || 'us-east1-docker.pkg.dev/litmus-public/tahoe-dev/tahoe-mqtt';
+const MQTT_IMAGE =
+  process.env.MQTT_IMAGE ||
+  'us-east1-docker.pkg.dev/litmus-public/tahoe-dev/tahoe-mqtt';
 const DE_IMAGE = 'us-east1-docker.pkg.dev/litmus-public/tahoe-dev/tahoe-de';
 const startUpTimeOut = 60000;
 
