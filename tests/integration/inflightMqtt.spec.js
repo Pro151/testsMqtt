@@ -813,7 +813,11 @@ export default function testInflightMqtt() {
 
           if (incompleteSubscribers.length > 0) {
             console.warn(
-              `Incomplete delivery for ${incompleteSubscribers.length} subscriber(s): ${incompleteSubscribers.join(', ')}. Retrying publish...`
+              `Incomplete delivery for ${
+                incompleteSubscribers.length
+              } subscriber(s): ${incompleteSubscribers.join(
+                ', '
+              )}. Retrying publish...`
             );
 
             for (let i = 0; i < numPublishers; i++) {

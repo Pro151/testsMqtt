@@ -57,11 +57,9 @@ export default function (mqttUrl, clientUsername, clientPassword) {
       client,
       `${baseTopic}/room1/sensor/temp/data`
     );
-    await client.publish(
-      `${baseTopic}/room1/sensor/temp/data`,
-      'temperature',
-      { qos: 0 }
-    );
+    await client.publish(`${baseTopic}/room1/sensor/temp/data`, 'temperature', {
+      qos: 0
+    });
 
     const received = await messagePromise;
     expect(received).to.equal('temperature');

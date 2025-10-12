@@ -58,14 +58,24 @@ export default function (mqttUrl, clientUsername, clientPassword) {
   });
 
   it('Should preserve user properties end-to-end #C0000015', async function () {
-    const publisher = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      clientId: `pub_${Date.now()}`
-    });
-    const subscriber = createMqttClient(mqttUrl, clientUsername, clientPassword, {
-      protocolVersion: 5,
-      clientId: `sub_${Date.now()}`
-    });
+    const publisher = createMqttClient(
+      mqttUrl,
+      clientUsername,
+      clientPassword,
+      {
+        protocolVersion: 5,
+        clientId: `pub_${Date.now()}`
+      }
+    );
+    const subscriber = createMqttClient(
+      mqttUrl,
+      clientUsername,
+      clientPassword,
+      {
+        protocolVersion: 5,
+        clientId: `sub_${Date.now()}`
+      }
+    );
 
     await waitForConnection(publisher);
     await waitForConnection(subscriber);

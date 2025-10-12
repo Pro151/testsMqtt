@@ -11,7 +11,11 @@ import testV5SubscriptionIds from './mqtt-interop/v5-subscription-ids.js';
 export default function () {
   describe('MQTT v3.1.1 Protocol', function () {
     describe('Connectivity', function () {
-      testV311Connectivity(this.mqttUrl, this.clientUsername, this.clientPassword);
+      testV311Connectivity(
+        this.mqttUrl,
+        this.clientUsername,
+        this.clientPassword
+      );
     });
 
     describe('QoS Levels', function () {
@@ -29,11 +33,19 @@ export default function () {
 
   describe('MQTT v5 Protocol', function () {
     describe('Session Expiry', function () {
-      testV5SessionExpiry(this.mqttUrl, this.clientUsername, this.clientPassword);
+      testV5SessionExpiry(
+        this.mqttUrl,
+        this.clientUsername,
+        this.clientPassword
+      );
     });
 
     describe('User Properties', function () {
-      testV5UserProperties(this.mqttUrl, this.clientUsername, this.clientPassword);
+      testV5UserProperties(
+        this.mqttUrl,
+        this.clientUsername,
+        this.clientPassword
+      );
     });
 
     describe('Flow Control', function () {
@@ -41,11 +53,19 @@ export default function () {
     });
 
     describe('Topic Aliases', function () {
-      testV5TopicAliases(this.mqttUrl, this.clientUsername, this.clientPassword);
+      testV5TopicAliases(
+        this.mqttUrl,
+        this.clientUsername,
+        this.clientPassword
+      );
     });
 
     describe('Subscription Identifiers', function () {
-      testV5SubscriptionIds(this.mqttUrl, this.clientUsername, this.clientPassword);
+      testV5SubscriptionIds(
+        this.mqttUrl,
+        this.clientUsername,
+        this.clientPassword
+      );
     });
   });
 }
