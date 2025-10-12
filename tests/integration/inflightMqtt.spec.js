@@ -800,7 +800,7 @@ export default function testInflightMqtt() {
               (waitTime + 240000) / 1000
             )} seconds`
           );
-          
+
           const incompleteSubscribers = [];
           Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
             if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
@@ -810,12 +810,12 @@ export default function testInflightMqtt() {
               }
             }
           });
-          
+
           if (incompleteSubscribers.length > 0) {
             console.warn(
               `Incomplete delivery for ${incompleteSubscribers.length} subscriber(s): ${incompleteSubscribers.join(', ')}. Retrying publish...`
             );
-            
+
             for (let i = 0; i < numPublishers; i++) {
               const publisher = publishers[i];
               const clientIdPub = publisher.options.clientId;
@@ -844,7 +844,7 @@ export default function testInflightMqtt() {
             }
             await new Promise((resolve) => setTimeout(resolve, 30000));
           }
-          
+
           const finalReceived = Object.values(
             receivedMessagesBySubscriber
           ).reduce((sum, messages) => sum + messages.size, 0);
