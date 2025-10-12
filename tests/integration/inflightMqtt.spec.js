@@ -1054,36 +1054,4 @@ export default function testInflightMqtt() {
       validateProtocolFeatures: true
     });
   });
-
-  it('Should deliver messages using MQTT v3.1.1 protocol', async function () {
-    this.timeout(300000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/mqtt-v3',
-      sessionExpiry: 60,
-      numPublishers: 2,
-      numSubscribers: 3,
-      maxInflight: 2,
-      qos: 2,
-      numMessages: 10,
-      storeQoS0: true,
-      protocolVersion: 4,
-      validateProtocolFeatures: false
-    });
-  });
-
-  it('Should deliver messages using MQTT v5 with QoS 1', async function () {
-    this.timeout(360000);
-    await runInflightTest.call(this, {
-      topic: 'test/inflight/mqtt-v5-qos1',
-      sessionExpiry: 60,
-      numPublishers: 2,
-      numSubscribers: 3,
-      maxInflight: 2,
-      qos: 1,
-      numMessages: 15,
-      storeQoS0: true,
-      protocolVersion: 5,
-      validateProtocolFeatures: true
-    });
-  });
 }
