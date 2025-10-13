@@ -109,7 +109,15 @@ export class Environment {
 
         if (this.network) {
           try {
-            await this.network.stop();
+            await Promise.race([
+              this.network.stop(),
+              new Promise((_, reject) =>
+                setTimeout(
+                  () => reject(new Error('Network stop timeout')),
+                  10000
+                )
+              )
+            ]);
             console.log('Network stopped successfully');
           } catch (err) {
             console.error(`Failed to stop network: ${err.message}`);
@@ -179,13 +187,19 @@ export class Environment {
               console.error(
                 'TearDown timeout (3 min) - forcing completion to allow test results to be written'
               );
+              setTimeout(() => {
+                console.error(
+                  'Force exiting process after grace period to prevent indefinite hanging'
+                );
+                process.exit(process.exitCode || 0);
+              }, 30000);
               resolve();
             }, 180000)
           )
         ]);
       } catch (err) {
         console.error('TearDown error:', err);
-        throw err;
+        process.exitCode = 1;
       }
     }
   };
