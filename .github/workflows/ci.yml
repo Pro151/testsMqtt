@@ -132,6 +132,7 @@ jobs:
         with:
           files: reports/results.xml
           check_name: Integration Test Results
+        timeout-minutes: 5
 
   test-cypress-dynamic:
     name: Cypress Tests (Dynamic)

@@ -81,7 +81,33 @@ export class Environment {
 
   tearDown = async function () {
     if (this.environment.toLowerCase() !== 'static') {
-      this.writer.close();
+      if (this.writer) {
+        try {
+          await Promise.race([
+            new Promise((resolve, reject) => {
+              this.writer.end(() => {
+                console.log('Writer stream closed successfully');
+                resolve();
+              });
+              this.writer.on('error', (err) => {
+                console.error('Error closing writer stream:', err);
+                reject(err);
+              });
+            }),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('Writer close timeout')), 30000)
+            )
+          ]).catch((err) => {
+            console.warn('Writer close warning:', err.message);
+            if (this.writer) {
+              this.writer.destroy();
+            }
+          });
+        } catch (err) {
+          console.error('Failed to close writer:', err);
+        }
+      }
+
       if (this.summary.times > 0) {
         throw new Error(
           `Critical errors detected '${
