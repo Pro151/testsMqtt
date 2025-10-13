@@ -87,8 +87,7 @@ export class Environment {
   tearDown = async function () {
     if (this.environment.toLowerCase() !== 'static') {
       const tearDownTimeout = setTimeout(() => {
-        console.error('TearDown timeout (3 min) - forcing process exit');
-        process.exit(1);
+        console.error('TearDown timeout (3 min) - cleanup taking longer than expected');
       }, 180000);
 
       try {
