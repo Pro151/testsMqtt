@@ -31,7 +31,8 @@ export class Environment {
     this.network = null;
     this.mqttPort = null;
     this.uiPort = null;
-    this.writer = null;
+    this.writers = [];
+    this.logStreams = [];
     this.detected = null;
     this.containers = [];
     this.summary = {
@@ -85,32 +86,44 @@ export class Environment {
 
   tearDown = async function () {
     if (this.environment.toLowerCase() !== 'static') {
-      if (this.writer) {
+      console.log('Cleaning up log streams...');
+      for (const logStream of this.logStreams) {
         try {
-          await Promise.race([
-            new Promise((resolve, reject) => {
-              this.writer.end(() => {
-                console.log('Writer stream closed successfully');
-                resolve();
-              });
-              this.writer.on('error', (err) => {
-                console.error('Error closing writer stream:', err);
-                reject(err);
-              });
-            }),
-            new Promise((_, reject) =>
-              setTimeout(() => reject(new Error('Writer close timeout')), 30000)
-            )
-          ]).catch((err) => {
-            console.warn('Writer close warning:', err.message);
-            if (this.writer) {
-              this.writer.destroy();
-            }
-          });
+          logStream.destroy();
+          console.log('Log stream destroyed');
         } catch (err) {
-          console.error('Failed to close writer:', err);
+          console.error('Error destroying log stream:', err.message);
         }
       }
+
+      console.log('Closing all writer streams...');
+      const writerClosePromises = this.writers.map((writer, index) => {
+        return Promise.race([
+          new Promise((resolve, reject) => {
+            writer.end(() => {
+              console.log(`Writer ${index + 1} closed successfully`);
+              resolve();
+            });
+            writer.on('error', (err) => {
+              console.error(`Error closing writer ${index + 1}:`, err);
+              reject(err);
+            });
+          }),
+          new Promise((_, reject) =>
+            setTimeout(
+              () => reject(new Error(`Writer ${index + 1} close timeout`)),
+              30000
+            )
+          )
+        ]).catch((err) => {
+          console.warn(`Writer ${index + 1} close warning:`, err.message);
+          writer.destroy();
+        });
+      });
+
+      await Promise.all(writerClosePromises).catch((err) => {
+        console.error('Some writers failed to close:', err);
+      });
 
       console.log('Stopping Docker containers...');
       for (const container of this.containers) {
@@ -200,10 +213,15 @@ export class Environment {
 
   _streamLogs = async function (container) {
     const containerName = container.getName();
-    this.writer = fs.createWriteStream(`./reports/${containerName}.log`);
-    (await container.logs())
+    const writer = fs.createWriteStream(`./reports/${containerName}.log`);
+    this.writers.push(writer);
+
+    const logStream = await container.logs();
+    this.logStreams.push(logStream);
+
+    logStream
       .on('data', (line) => {
-        this.writer.write(line);
+        writer.write(line);
         if (this.errors.some((err) => line.includes(err)) === true) {
           this.detected++;
           this.summary.times++;
