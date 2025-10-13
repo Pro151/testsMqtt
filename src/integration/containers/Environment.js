@@ -86,13 +86,35 @@ export class Environment {
 
   tearDown = async function () {
     if (this.environment.toLowerCase() !== 'static') {
+      const tearDownTimeout = setTimeout(() => {
+        console.error('TearDown timeout (3 min) - forcing process exit');
+        process.exit(1);
+      }, 180000);
+
+      try {
       console.log('Stopping Docker containers...');
       for (const container of this.containers) {
         try {
-          await container.stop({ timeout: 10000 });
+          await Promise.race([
+            container.stop({ timeout: 10000 }),
+            new Promise((_, reject) =>
+              setTimeout(
+                () => reject(new Error('Container stop timeout')),
+                15000
+              )
+            )
+          ]);
           console.log(`Stopped container: ${container.getName()}`);
         } catch (err) {
-          console.error(`Failed to stop container: ${err.message}`);
+          console.error(
+            `Failed to stop container ${container.getName()}: ${err.message}`
+          );
+          try {
+            await container.stop({ timeout: 0 });
+            console.log(`Force stopped container: ${container.getName()}`);
+          } catch (forceErr) {
+            console.error(`Force stop also failed: ${forceErr.message}`);
+          }
         }
       }
 
@@ -146,6 +168,7 @@ export class Environment {
       });
 
       if (this.summary.times > 0) {
+        clearTimeout(tearDownTimeout);
         throw new Error(
           `Critical errors detected '${
             this.summary.times
@@ -154,14 +177,16 @@ export class Environment {
               `
         );
       }
+
+      clearTimeout(tearDownTimeout);
+      console.log('TearDown completed successfully');
+    } catch (err) {
+      clearTimeout(tearDownTimeout);
+      console.error('TearDown error:', err);
+      throw err;
+    }
     }
 
-    if (this.environment.toLowerCase() !== 'static') {
-      setTimeout(() => {
-        console.log('Force exit after tearDown completed');
-        process.exit(0);
-      }, 5000);
-    }
   };
 
   updateSummary = function (title) {
