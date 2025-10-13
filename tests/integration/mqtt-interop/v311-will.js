@@ -1,5 +1,10 @@
 import * as chai from 'chai';
-import { createMqttClient, waitForConnection, waitForMessage, sleep } from './helpers.js';
+import {
+  createMqttClient,
+  waitForConnection,
+  waitForMessage,
+  sleep
+} from './helpers.js';
 
 const expect = chai.expect;
 

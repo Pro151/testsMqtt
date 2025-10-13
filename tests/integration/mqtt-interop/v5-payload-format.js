@@ -1,5 +1,9 @@
 import * as chai from 'chai';
-import { createMqttClient, waitForConnection, waitForMessage } from './helpers.js';
+import {
+  createMqttClient,
+  waitForConnection,
+  waitForMessage
+} from './helpers.js';
 
 const expect = chai.expect;
 
@@ -8,15 +12,25 @@ export default function () {
     this.timeout(10000);
     const topic = `test/payload/format/${Date.now()}`;
 
-    const subscriber = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 5
-    });
+    const subscriber = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5
+      }
+    );
     await waitForConnection(subscriber);
     await subscriber.subscribe(topic, { qos: 1 });
 
-    const publisher = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 5
-    });
+    const publisher = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5
+      }
+    );
     await waitForConnection(publisher);
 
     const messagePromise = waitForMessage(subscriber, topic);

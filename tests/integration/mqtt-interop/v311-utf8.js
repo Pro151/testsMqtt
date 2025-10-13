@@ -1,13 +1,22 @@
 import * as chai from 'chai';
-import { createMqttClient, waitForConnection, waitForMessage } from './helpers.js';
+import {
+  createMqttClient,
+  waitForConnection,
+  waitForMessage
+} from './helpers.js';
 
 const expect = chai.expect;
 
 export default function () {
   it('Should handle valid UTF-8 in topics #C0000042', async function () {
-    const client = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const topic = `test/utf8/valid/${Date.now()}/测试`;
@@ -23,9 +32,14 @@ export default function () {
   });
 
   it('Should handle valid UTF-8 in payload #C0000043', async function () {
-    const client = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 4
-    });
+    const client = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 4
+      }
+    );
     await waitForConnection(client);
 
     const topic = `test/utf8/payload/${Date.now()}`;

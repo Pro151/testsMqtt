@@ -9,20 +9,30 @@ export default function () {
     const topic = `test/offline/${Date.now()}`;
     const clientId = `offline_${Date.now()}`;
 
-    const client1 = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 5,
-      clientId: clientId,
-      clean: false
-    });
+    const client1 = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        clientId: clientId,
+        clean: false
+      }
+    );
     await waitForConnection(client1);
     await client1.subscribe(topic, { qos: 1 });
     await client1.end(false);
 
     await sleep(1000);
 
-    const publisher = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 5
-    });
+    const publisher = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5
+      }
+    );
     await waitForConnection(publisher);
 
     for (let i = 0; i < 5; i++) {
@@ -32,15 +42,22 @@ export default function () {
 
     await sleep(1000);
 
-    const client2 = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 5,
-      clientId: clientId,
-      clean: false
-    });
+    const client2 = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5,
+        clientId: clientId,
+        clean: false
+      }
+    );
     await waitForConnection(client2);
 
     let messageCount = 0;
-    client2.on('message', () => { messageCount++; });
+    client2.on('message', () => {
+      messageCount++;
+    });
 
     await sleep(3000);
     expect(messageCount).to.equal(5);

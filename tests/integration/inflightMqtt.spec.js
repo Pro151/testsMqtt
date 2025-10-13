@@ -865,7 +865,9 @@ export default function testInflightMqtt() {
 
     setTimeout(() => {
       if (!timeoutTriggered) {
-        console.error('CRITICAL: Test exceeded maximum allowed time. Forcing completion.');
+        console.error(
+          'CRITICAL: Test exceeded maximum allowed time. Forcing completion.'
+        );
         clearInterval(intervalId);
         timeoutTriggered = true;
       }

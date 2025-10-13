@@ -9,9 +9,14 @@ export default function () {
     const requestTopic = `test/request/${Date.now()}`;
     const responseTopic = `test/response/${Date.now()}`;
 
-    const responder = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 5
-    });
+    const responder = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5
+      }
+    );
     await waitForConnection(responder);
     await responder.subscribe(requestTopic, { qos: 1 });
 
@@ -24,9 +29,14 @@ export default function () {
       }
     });
 
-    const requester = createMqttClient(this.mqttUrl, this.clientUsername, this.clientPassword, {
-      protocolVersion: 5
-    });
+    const requester = createMqttClient(
+      this.mqttUrl,
+      this.clientUsername,
+      this.clientPassword,
+      {
+        protocolVersion: 5
+      }
+    );
     await waitForConnection(requester);
     await requester.subscribe(responseTopic, { qos: 1 });
 
@@ -51,7 +61,10 @@ export default function () {
     await sleep(2000);
 
     expect(receivedResponse).to.equal(true, 'Should receive response');
-    expect(receivedCorrelationData?.toString()).to.equal('request-123', 'Should preserve correlationData');
+    expect(receivedCorrelationData?.toString()).to.equal(
+      'request-123',
+      'Should preserve correlationData'
+    );
 
     await requester.end();
     await responder.end();

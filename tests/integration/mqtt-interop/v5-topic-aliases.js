@@ -78,7 +78,9 @@ export default function () {
     await subscriber.subscribe(topic, { qos: 1 });
 
     let receivedTopic = null;
-    subscriber.on('message', (t) => { receivedTopic = t; });
+    subscriber.on('message', (t) => {
+      receivedTopic = t;
+    });
 
     const publisher = createMqttClient(
       this.mqttUrl,
@@ -88,8 +90,14 @@ export default function () {
     );
     await waitForConnection(publisher);
 
-    await publisher.publish(topic, 'first', { qos: 1, properties: { topicAlias: 1 } });
-    await publisher.publish('', 'second', { qos: 1, properties: { topicAlias: 1 } });
+    await publisher.publish(topic, 'first', {
+      qos: 1,
+      properties: { topicAlias: 1 }
+    });
+    await publisher.publish('', 'second', {
+      qos: 1,
+      properties: { topicAlias: 1 }
+    });
 
     await sleep(2000);
     expect(receivedTopic).to.equal(topic, 'Should receive at original topic');
@@ -125,16 +133,34 @@ export default function () {
     );
     await waitForConnection(publisher);
 
-    await publisher.publish(topic1, 'msg1', { qos: 1, properties: { topicAlias: 1 } });
-    await publisher.publish(topic2, 'msg2', { qos: 1, properties: { topicAlias: 2 } });
-    await publisher.publish('', 'msg3', { qos: 1, properties: { topicAlias: 1 } });
-    await publisher.publish('', 'msg4', { qos: 1, properties: { topicAlias: 2 } });
+    await publisher.publish(topic1, 'msg1', {
+      qos: 1,
+      properties: { topicAlias: 1 }
+    });
+    await publisher.publish(topic2, 'msg2', {
+      qos: 1,
+      properties: { topicAlias: 2 }
+    });
+    await publisher.publish('', 'msg3', {
+      qos: 1,
+      properties: { topicAlias: 1 }
+    });
+    await publisher.publish('', 'msg4', {
+      qos: 1,
+      properties: { topicAlias: 2 }
+    });
 
     await sleep(2000);
 
     expect(receivedMessages.length).to.equal(4);
-    expect(receivedMessages[2].topic).to.equal(topic1, 'Alias 1 should resolve to topic1');
-    expect(receivedMessages[3].topic).to.equal(topic2, 'Alias 2 should resolve to topic2');
+    expect(receivedMessages[2].topic).to.equal(
+      topic1,
+      'Alias 1 should resolve to topic1'
+    );
+    expect(receivedMessages[3].topic).to.equal(
+      topic2,
+      'Alias 2 should resolve to topic2'
+    );
 
     await publisher.end();
     await subscriber.end();
@@ -150,11 +176,20 @@ export default function () {
     );
     await waitForConnection(client);
 
-    await client.publish(`test/alias/1/${Date.now()}`, 'test1', { qos: 1, properties: { topicAlias: 1 } });
-    await client.publish(`test/alias/2/${Date.now()}`, 'test2', { qos: 1, properties: { topicAlias: 2 } });
+    await client.publish(`test/alias/1/${Date.now()}`, 'test1', {
+      qos: 1,
+      properties: { topicAlias: 1 }
+    });
+    await client.publish(`test/alias/2/${Date.now()}`, 'test2', {
+      qos: 1,
+      properties: { topicAlias: 2 }
+    });
 
     try {
-      await client.publish(`test/alias/3/${Date.now()}`, 'test3', { qos: 1, properties: { topicAlias: 3 } });
+      await client.publish(`test/alias/3/${Date.now()}`, 'test3', {
+        qos: 1,
+        properties: { topicAlias: 3 }
+      });
     } catch (err) {
       void err;
     }
@@ -171,19 +206,33 @@ export default function () {
       this.mqttUrl,
       this.clientUsername,
       this.clientPassword,
-      { protocolVersion: 5, clientId: `alias1_${Date.now()}`, properties: { topicAliasMaximum: 10 } }
+      {
+        protocolVersion: 5,
+        clientId: `alias1_${Date.now()}`,
+        properties: { topicAliasMaximum: 10 }
+      }
     );
     await waitForConnection(client1);
-    await client1.publish(`test/alias/scope1/${Date.now()}`, 'c1', { qos: 1, properties: { topicAlias: 1 } });
+    await client1.publish(`test/alias/scope1/${Date.now()}`, 'c1', {
+      qos: 1,
+      properties: { topicAlias: 1 }
+    });
 
     const client2 = createMqttClient(
       this.mqttUrl,
       this.clientUsername,
       this.clientPassword,
-      { protocolVersion: 5, clientId: `alias2_${Date.now()}`, properties: { topicAliasMaximum: 10 } }
+      {
+        protocolVersion: 5,
+        clientId: `alias2_${Date.now()}`,
+        properties: { topicAliasMaximum: 10 }
+      }
     );
     await waitForConnection(client2);
-    await client2.publish(`test/alias/scope2/${Date.now()}`, 'c2', { qos: 1, properties: { topicAlias: 1 } });
+    await client2.publish(`test/alias/scope2/${Date.now()}`, 'c2', {
+      qos: 1,
+      properties: { topicAlias: 1 }
+    });
 
     expect(client1.connected).to.equal(true);
     expect(client2.connected).to.equal(true);

@@ -1,5 +1,10 @@
 import * as chai from 'chai';
-import { createMqttClient, waitForConnection, waitForMessage, sleep } from './helpers.js';
+import {
+  createMqttClient,
+  waitForConnection,
+  waitForMessage,
+  sleep
+} from './helpers.js';
 
 const expect = chai.expect;
 
@@ -91,10 +96,15 @@ export default function () {
     await waitForConnection(client2);
 
     let receivedMessage = false;
-    client2.on('message', () => { receivedMessage = true; });
+    client2.on('message', () => {
+      receivedMessage = true;
+    });
 
     await sleep(2000);
-    expect(receivedMessage).to.equal(false, 'Should not receive message after session expiry');
+    expect(receivedMessage).to.equal(
+      false,
+      'Should not receive message after session expiry'
+    );
     await client2.end();
   });
 
@@ -144,7 +154,10 @@ export default function () {
 
     const messagePromise = waitForMessage(client2, topic);
     const received = await messagePromise;
-    expect(received).to.equal('preserved message', 'Should receive queued message before expiry');
+    expect(received).to.equal(
+      'preserved message',
+      'Should receive queued message before expiry'
+    );
     await client2.end();
   });
 
@@ -178,13 +191,21 @@ export default function () {
     );
 
     let client1Disconnected = false;
-    client1.on('close', () => { client1Disconnected = true; });
+    client1.on('close', () => {
+      client1Disconnected = true;
+    });
 
     await waitForConnection(client2);
     await sleep(1000);
 
-    expect(client1Disconnected).to.equal(true, 'First client should be disconnected');
-    expect(client2.connected).to.equal(true, 'Second client should be connected');
+    expect(client1Disconnected).to.equal(
+      true,
+      'First client should be disconnected'
+    );
+    expect(client2.connected).to.equal(
+      true,
+      'Second client should be connected'
+    );
     await client2.end();
   });
 }

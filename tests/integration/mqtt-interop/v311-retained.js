@@ -1,5 +1,10 @@
 import * as chai from 'chai';
-import { createMqttClient, waitForConnection, waitForMessage, sleep } from './helpers.js';
+import {
+  createMqttClient,
+  waitForConnection,
+  waitForMessage,
+  sleep
+} from './helpers.js';
 
 const expect = chai.expect;
 
@@ -17,7 +22,10 @@ export default function () {
     await waitForConnection(publisher);
 
     const topic = `test/retained/${Date.now()}`;
-    await publisher.publish(topic, 'retained message', { qos: 1, retain: true });
+    await publisher.publish(topic, 'retained message', {
+      qos: 1,
+      retain: true
+    });
     await publisher.end();
 
     await sleep(1000);
