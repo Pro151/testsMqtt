@@ -29,6 +29,8 @@ export default function () {
       subscriptionError = err;
     }
 
+    expect(subscriptionError).to.not.be.null;
+
     await client.end();
   });
 
@@ -63,5 +65,10 @@ export default function () {
     await sleep(500);
 
     expect(client.connected).to.equal(false, 'Client should be disconnected');
+    expect(disconnectReceived).to.equal(
+      true,
+      'Disconnect event should be received'
+    );
+    expect(disconnectReasonCode).to.equal(0, 'Reason code should be 0');
   });
 }

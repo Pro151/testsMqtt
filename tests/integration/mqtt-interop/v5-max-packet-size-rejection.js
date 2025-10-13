@@ -33,6 +33,10 @@ export default function () {
     await sleep(1000);
 
     expect(client.connected).to.equal(true, 'Client should remain connected');
+    expect(errorOccurred).to.equal(
+      false,
+      'Client should handle oversized packet without error'
+    );
 
     await client.end();
   });
