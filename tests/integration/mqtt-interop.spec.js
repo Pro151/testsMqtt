@@ -23,6 +23,7 @@ import testV5OfflineQueueing from './mqtt-interop/v5-offline-queueing.js';
 import testV5ZeroClientId from './mqtt-interop/v5-zero-clientid.js';
 import testV311Utf8 from './mqtt-interop/v311-utf8.js';
 import testV5ServerTopicAlias from './mqtt-interop/v5-server-topic-alias.js';
+import testV5SessionTakeoverGap from './mqtt-interop/v5-session-takeover-gap.js';
 
 export default function () {
   describe('MQTT v3.1.1 Protocol', function () {
@@ -126,6 +127,10 @@ export default function () {
 
     describe('Server Topic Alias', function () {
       testV5ServerTopicAlias();
+    });
+
+    describe('Session Takeover Message Gap', function () {
+      testV5SessionTakeoverGap();
     });
   });
 }

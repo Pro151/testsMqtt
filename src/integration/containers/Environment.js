@@ -33,6 +33,7 @@ export class Environment {
     this.uiPort = null;
     this.writer = null;
     this.detected = null;
+    this.containers = [];
     this.summary = {
       times: 0,
       tests: []
@@ -43,21 +44,24 @@ export class Environment {
     if (this.environment.toLowerCase() !== 'static') {
       this.network = await new Network().start();
 
-      await this._redisContainer(this.network);
-      await this._postgresContainer(this.network);
+      this.containers.push(await this._redisContainer(this.network));
+      this.containers.push(await this._postgresContainer(this.network));
       const mqttmigrate = await this._migrationContainer(this.network);
+      this.containers.push(mqttmigrate);
       await this._streamLogs(mqttmigrate);
 
-      await this._keycloakContainer(this.network);
-      await this._deContainer(this.network);
-      await this._zookeeperContainer(this.network);
-      await this._kafkaContainer(this.network);
+      this.containers.push(await this._keycloakContainer(this.network));
+      this.containers.push(await this._deContainer(this.network));
+      this.containers.push(await this._zookeeperContainer(this.network));
+      this.containers.push(await this._kafkaContainer(this.network));
       await this._listDockerContainers();
       const mqtt = await this._mqttContainer(this.network);
+      this.containers.push(mqtt);
       await this._listDockerContainers();
       const ui = await this._uiContainer(this.network);
+      this.containers.push(ui);
       await this._listDockerContainers();
-      await halt(20); // allow containers to run 20 seconds before the initial start
+      await halt(20);
 
       this.mqttPort = mqtt.getMappedPort(1882);
       this.uiPort = ui.getMappedPort(443);
@@ -105,6 +109,25 @@ export class Environment {
           });
         } catch (err) {
           console.error('Failed to close writer:', err);
+        }
+      }
+
+      console.log('Stopping Docker containers...');
+      for (const container of this.containers) {
+        try {
+          await container.stop({ timeout: 10000 });
+          console.log(`Stopped container: ${container.getName()}`);
+        } catch (err) {
+          console.error(`Failed to stop container: ${err.message}`);
+        }
+      }
+
+      if (this.network) {
+        try {
+          await this.network.stop();
+          console.log('Network stopped successfully');
+        } catch (err) {
+          console.error(`Failed to stop network: ${err.message}`);
         }
       }
 
