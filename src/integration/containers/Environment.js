@@ -86,106 +86,106 @@ export class Environment {
 
   tearDown = async function () {
     if (this.environment.toLowerCase() !== 'static') {
-      const tearDownTimeout = setTimeout(() => {
-        console.error('TearDown timeout (3 min) - cleanup taking longer than expected');
-      }, 180000);
-
-      try {
-      console.log('Stopping Docker containers...');
-      for (const container of this.containers) {
-        try {
-          await Promise.race([
-            container.stop({ timeout: 10000 }),
-            new Promise((_, reject) =>
-              setTimeout(
-                () => reject(new Error('Container stop timeout')),
-                15000
-              )
-            )
-          ]);
-          console.log(`Stopped container: ${container.getName()}`);
-        } catch (err) {
-          console.error(
-            `Failed to stop container ${container.getName()}: ${err.message}`
-          );
+      const cleanup = async () => {
+        console.log('Stopping Docker containers...');
+        for (const container of this.containers) {
           try {
-            await container.stop({ timeout: 0 });
-            console.log(`Force stopped container: ${container.getName()}`);
-          } catch (forceErr) {
-            console.error(`Force stop also failed: ${forceErr.message}`);
+            await Promise.race([
+              container.stop({ timeout: 0 }),
+              new Promise((_, reject) =>
+                setTimeout(
+                  () => reject(new Error('Container force stop timeout')),
+                  10000
+                )
+              )
+            ]);
+            console.log(`Stopped container: ${container.getName()}`);
+          } catch (err) {
+            console.error(
+              `Failed to stop container ${container.getName()}: ${err.message}`
+            );
           }
         }
-      }
 
-      if (this.network) {
-        try {
-          await this.network.stop();
-          console.log('Network stopped successfully');
-        } catch (err) {
-          console.error(`Failed to stop network: ${err.message}`);
+        if (this.network) {
+          try {
+            await this.network.stop();
+            console.log('Network stopped successfully');
+          } catch (err) {
+            console.error(`Failed to stop network: ${err.message}`);
+          }
         }
-      }
 
-      console.log('Cleaning up log streams...');
-      for (const logStream of this.logStreams) {
-        try {
-          logStream.removeAllListeners();
-          logStream.destroy();
-          console.log('Log stream cleaned and destroyed');
-        } catch (err) {
-          console.error('Error cleaning log stream:', err.message);
+        console.log('Cleaning up log streams...');
+        for (const logStream of this.logStreams) {
+          try {
+            logStream.removeAllListeners();
+            logStream.destroy();
+            console.log('Log stream cleaned and destroyed');
+          } catch (err) {
+            console.error('Error cleaning log stream:', err.message);
+          }
         }
-      }
 
-      console.log('Closing all writer streams...');
-      const writerClosePromises = this.writers.map((writer, index) => {
-        return Promise.race([
-          new Promise((resolve, reject) => {
-            writer.end(() => {
-              console.log(`Writer ${index + 1} closed successfully`);
-              resolve();
-            });
-            writer.on('error', (err) => {
-              console.error(`Error closing writer ${index + 1}:`, err);
-              reject(err);
-            });
-          }),
-          new Promise((_, reject) =>
-            setTimeout(
-              () => reject(new Error(`Writer ${index + 1} close timeout`)),
-              30000
+        console.log('Closing all writer streams...');
+        const writerClosePromises = this.writers.map((writer, index) => {
+          return Promise.race([
+            new Promise((resolve, reject) => {
+              writer.end(() => {
+                console.log(`Writer ${index + 1} closed successfully`);
+                resolve();
+              });
+              writer.on('error', (err) => {
+                console.error(`Error closing writer ${index + 1}:`, err);
+                reject(err);
+              });
+            }),
+            new Promise((_, reject) =>
+              setTimeout(
+                () => reject(new Error(`Writer ${index + 1} close timeout`)),
+                30000
+              )
             )
-          )
-        ]).catch((err) => {
-          console.warn(`Writer ${index + 1} close warning:`, err.message);
-          writer.destroy();
+          ]).catch((err) => {
+            console.warn(`Writer ${index + 1} close warning:`, err.message);
+            writer.destroy();
+          });
         });
-      });
 
-      await Promise.all(writerClosePromises).catch((err) => {
-        console.error('Some writers failed to close:', err);
-      });
+        await Promise.all(writerClosePromises).catch((err) => {
+          console.error('Some writers failed to close:', err);
+        });
 
-      if (this.summary.times > 0) {
-        clearTimeout(tearDownTimeout);
-        throw new Error(
-          `Critical errors detected '${
-            this.summary.times
-          }' time(s) during execution of the following tests:\n
+        if (this.summary.times > 0) {
+          throw new Error(
+            `Critical errors detected '${
+              this.summary.times
+            }' time(s) during execution of the following tests:\n
               [${this.summary.tests.join(', ')}]
               `
-        );
+          );
+        }
+
+        console.log('TearDown completed successfully');
+      };
+
+      try {
+        await Promise.race([
+          cleanup(),
+          new Promise((resolve) =>
+            setTimeout(() => {
+              console.error(
+                'TearDown timeout (3 min) - forcing completion to allow test results to be written'
+              );
+              resolve();
+            }, 180000)
+          )
+        ]);
+      } catch (err) {
+        console.error('TearDown error:', err);
+        throw err;
       }
-
-      clearTimeout(tearDownTimeout);
-      console.log('TearDown completed successfully');
-    } catch (err) {
-      clearTimeout(tearDownTimeout);
-      console.error('TearDown error:', err);
-      throw err;
     }
-    }
-
   };
 
   updateSummary = function (title) {
