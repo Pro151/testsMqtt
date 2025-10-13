@@ -86,6 +86,25 @@ export class Environment {
 
   tearDown = async function () {
     if (this.environment.toLowerCase() !== 'static') {
+      console.log('Stopping Docker containers...');
+      for (const container of this.containers) {
+        try {
+          await container.stop({ timeout: 10000 });
+          console.log(`Stopped container: ${container.getName()}`);
+        } catch (err) {
+          console.error(`Failed to stop container: ${err.message}`);
+        }
+      }
+
+      if (this.network) {
+        try {
+          await this.network.stop();
+          console.log('Network stopped successfully');
+        } catch (err) {
+          console.error(`Failed to stop network: ${err.message}`);
+        }
+      }
+
       console.log('Cleaning up log streams...');
       for (const logStream of this.logStreams) {
         try {
@@ -124,25 +143,6 @@ export class Environment {
       await Promise.all(writerClosePromises).catch((err) => {
         console.error('Some writers failed to close:', err);
       });
-
-      console.log('Stopping Docker containers...');
-      for (const container of this.containers) {
-        try {
-          await container.stop({ timeout: 10000 });
-          console.log(`Stopped container: ${container.getName()}`);
-        } catch (err) {
-          console.error(`Failed to stop container: ${err.message}`);
-        }
-      }
-
-      if (this.network) {
-        try {
-          await this.network.stop();
-          console.log('Network stopped successfully');
-        } catch (err) {
-          console.error(`Failed to stop network: ${err.message}`);
-        }
-      }
 
       if (this.summary.times > 0) {
         throw new Error(
