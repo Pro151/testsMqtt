@@ -157,13 +157,15 @@ export class Environment {
         });
 
         if (this.summary.times > 0) {
-          throw new Error(
-            `Critical errors detected '${
-              this.summary.times
-            }' time(s) during execution of the following tests:\n
-              [${this.summary.tests.join(', ')}]
-              `
-          );
+          const errorMessage = `Critical errors detected '${
+            this.summary.times
+          }' time(s) during execution of the following tests:
+[${this.summary.tests.join(', ')}]`;
+          console.error('\n' + '='.repeat(80));
+          console.error('CRITICAL ERRORS DETECTED:');
+          console.error(errorMessage);
+          console.error('='.repeat(80) + '\n');
+          process.exitCode = 1;
         }
 
         console.log('TearDown completed successfully');
