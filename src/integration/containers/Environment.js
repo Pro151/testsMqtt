@@ -108,10 +108,11 @@ export class Environment {
       console.log('Cleaning up log streams...');
       for (const logStream of this.logStreams) {
         try {
+          logStream.removeAllListeners();
           logStream.destroy();
-          console.log('Log stream destroyed');
+          console.log('Log stream cleaned and destroyed');
         } catch (err) {
-          console.error('Error destroying log stream:', err.message);
+          console.error('Error cleaning log stream:', err.message);
         }
       }
 
@@ -153,6 +154,13 @@ export class Environment {
               `
         );
       }
+    }
+
+    if (this.environment.toLowerCase() !== 'static') {
+      setTimeout(() => {
+        console.log('Force exit after tearDown completed');
+        process.exit(0);
+      }, 5000);
     }
   };
 

@@ -24,6 +24,11 @@ import testV5ZeroClientId from './mqtt-interop/v5-zero-clientid.js';
 import testV311Utf8 from './mqtt-interop/v311-utf8.js';
 import testV5ServerTopicAlias from './mqtt-interop/v5-server-topic-alias.js';
 import testV5SessionTakeoverGap from './mqtt-interop/v5-session-takeover-gap.js';
+import testV5ContentType from './mqtt-interop/v5-content-type.js';
+import testV5RetainHandling from './mqtt-interop/v5-retain-handling.js';
+import testV5AssignedClientId from './mqtt-interop/v5-assigned-clientid.js';
+import testV5MaxPacketSizeRejection from './mqtt-interop/v5-max-packet-size-rejection.js';
+import testV5ReasonCodes from './mqtt-interop/v5-reason-codes.js';
 
 export default function () {
   describe('MQTT v3.1.1 Protocol', function () {
@@ -131,6 +136,26 @@ export default function () {
 
     describe('Session Takeover Message Gap', function () {
       testV5SessionTakeoverGap();
+    });
+
+    describe('Content Type Property', function () {
+      testV5ContentType();
+    });
+
+    describe('Retain Handling Options', function () {
+      testV5RetainHandling();
+    });
+
+    describe('Assigned Client ID', function () {
+      testV5AssignedClientId();
+    });
+
+    describe('Maximum Packet Size Rejection', function () {
+      testV5MaxPacketSizeRejection();
+    });
+
+    describe('Reason Codes and Strings', function () {
+      testV5ReasonCodes();
     });
   });
 }
