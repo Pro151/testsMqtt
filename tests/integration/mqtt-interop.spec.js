@@ -12,6 +12,17 @@ import testV5UserProperties from './mqtt-interop/v5-user-properties.js';
 import testV5FlowControl from './mqtt-interop/v5-flow-control.js';
 import testV5TopicAliases from './mqtt-interop/v5-topic-aliases.js';
 import testV5SubscriptionIds from './mqtt-interop/v5-subscription-ids.js';
+import testV5Retained from './mqtt-interop/v5-retained.js';
+import testV5Will from './mqtt-interop/v5-will.js';
+import testV5MessageExpiry from './mqtt-interop/v5-message-expiry.js';
+import testV5PayloadFormat from './mqtt-interop/v5-payload-format.js';
+import testV5SubscribeOptions from './mqtt-interop/v5-subscribe-options.js';
+import testV5RequestResponse from './mqtt-interop/v5-request-response.js';
+import testV5SharedSubscriptions from './mqtt-interop/v5-shared-subscriptions.js';
+import testV5OfflineQueueing from './mqtt-interop/v5-offline-queueing.js';
+import testV5ZeroClientId from './mqtt-interop/v5-zero-clientid.js';
+import testV311Utf8 from './mqtt-interop/v311-utf8.js';
+import testV5ServerTopicAlias from './mqtt-interop/v5-server-topic-alias.js';
 
 export default function () {
   describe('MQTT v3.1.1 Protocol', function () {
@@ -50,6 +61,10 @@ export default function () {
     describe('Subscribe/Unsubscribe', function () {
       testV311Subscribe();
     });
+
+    describe('UTF-8 Validation', function () {
+      testV311Utf8();
+    });
   });
 
   describe('MQTT v5 Protocol', function () {
@@ -71,6 +86,46 @@ export default function () {
 
     describe('Subscription Identifiers', function () {
       testV5SubscriptionIds();
+    });
+
+    describe('Retained Messages', function () {
+      testV5Retained();
+    });
+
+    describe('Will Messages', function () {
+      testV5Will();
+    });
+
+    describe('Message Expiry', function () {
+      testV5MessageExpiry();
+    });
+
+    describe('Payload Format', function () {
+      testV5PayloadFormat();
+    });
+
+    describe('Subscribe Options', function () {
+      testV5SubscribeOptions();
+    });
+
+    describe('Request/Response Pattern', function () {
+      testV5RequestResponse();
+    });
+
+    describe('Shared Subscriptions', function () {
+      testV5SharedSubscriptions();
+    });
+
+    describe('Offline Message Queueing', function () {
+      testV5OfflineQueueing();
+    });
+
+    describe('Zero-Length Client ID', function () {
+      testV5ZeroClientId();
+    });
+
+    describe('Server Topic Alias', function () {
+      testV5ServerTopicAlias();
     });
   });
 }
