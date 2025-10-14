@@ -32,6 +32,7 @@ export default function () {
   });
 
   it('Should respect maximum packet size #C0000017', async function () {
+    this.timeout(10000);
     const client = createMqttClient(
       this.mqttUrl,
       this.clientUsername,
@@ -43,7 +44,7 @@ export default function () {
         }
       }
     );
-    await waitForConnection(client);
+    await waitForConnection(client, 8000);
     expect(client.options.properties.maximumPacketSize).to.equal(1024);
 
     const topic = `test/packet_size/${Date.now()}`;

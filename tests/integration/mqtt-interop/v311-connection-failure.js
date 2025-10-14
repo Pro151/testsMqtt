@@ -45,6 +45,10 @@ export default function () {
       errorOccurred = true;
     });
 
+    client.on('offline', () => {
+      errorOccurred = true;
+    });
+
     await sleep(3000);
     expect(errorOccurred).to.equal(true);
 

@@ -20,7 +20,12 @@ export default function () {
     );
     await waitForConnection(client);
 
-    const granted = await client.subscribe('test/subscribe', { qos: 1 });
+    const granted = await new Promise((resolve, reject) => {
+      client.subscribe('test/subscribe', { qos: 1 }, (err, granted) => {
+        if (err) reject(err);
+        else resolve(granted);
+      });
+    });
     expect(granted).to.be.an('array');
     expect(granted[0].qos).to.be.oneOf([0, 1, 2]);
 
@@ -70,6 +75,8 @@ export default function () {
     const baseTopic = `test/overlap/${Date.now()}`;
     await client.subscribe(`${baseTopic}/#`, { qos: 1 });
     await client.subscribe(`${baseTopic}/+/data`, { qos: 1 });
+
+    await sleep(200);
 
     const messagePromise = waitForMessage(client, `${baseTopic}/sensor/data`);
     await client.publish(`${baseTopic}/sensor/data`, 'test', { qos: 1 });

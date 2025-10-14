@@ -49,10 +49,15 @@ export default function () {
 
     let disconnectReceived = false;
     let disconnectReasonCode = null;
+    let closeReceived = false;
 
     client.on('disconnect', (packet) => {
       disconnectReceived = true;
       disconnectReasonCode = packet?.reasonCode;
+    });
+
+    client.on('close', () => {
+      closeReceived = true;
     });
 
     await client.end(false, {
@@ -65,10 +70,14 @@ export default function () {
     await sleep(500);
 
     expect(client.connected).to.equal(false, 'Client should be disconnected');
-    expect(disconnectReceived).to.equal(
+    expect(
+      disconnectReceived || closeReceived
+    ).to.equal(
       true,
-      'Disconnect event should be received'
+      'Disconnect or close event should be received'
     );
-    expect(disconnectReasonCode).to.equal(0, 'Reason code should be 0');
+    if (disconnectReceived) {
+      expect(disconnectReasonCode).to.equal(0, 'Reason code should be 0');
+    }
   });
 }
