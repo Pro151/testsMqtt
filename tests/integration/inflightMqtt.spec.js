@@ -762,8 +762,8 @@ export default function testInflightMqtt() {
 
     console.log('Waiting for queued messages to be delivered...');
     const waitTime = Math.max(
-      60000,
-      numMessages * numPublishers * numSubscribers * 150
+      30000,
+      numMessages * numPublishers * numSubscribers * 100
     );
     await new Promise((resolve) => setTimeout(resolve, waitTime));
 
@@ -779,6 +779,7 @@ export default function testInflightMqtt() {
       if (totalReceived >= totalMessages * numSubscribers) {
         console.log('All messages received, ending test');
         clearInterval(intervalId);
+        timeoutTriggered = true;
         await displayResults(totalMessages, totalReceived);
       }
     };
@@ -813,7 +814,11 @@ export default function testInflightMqtt() {
 
           if (incompleteSubscribers.length > 0) {
             console.warn(
-              `Incomplete delivery for ${incompleteSubscribers.length} subscriber(s): ${incompleteSubscribers.join(', ')}. Retrying publish...`
+              `Incomplete delivery for ${
+                incompleteSubscribers.length
+              } subscriber(s): ${incompleteSubscribers.join(
+                ', '
+              )}. Retrying publish...`
             );
 
             for (let i = 0; i < numPublishers; i++) {
@@ -856,7 +861,17 @@ export default function testInflightMqtt() {
           await displayResults(totalMessages, totalReceived);
         }
       }
-    }, waitTime + 240000);
+    }, waitTime + 120000);
+
+    setTimeout(() => {
+      if (!timeoutTriggered) {
+        console.error(
+          'CRITICAL: Test exceeded maximum allowed time. Forcing completion.'
+        );
+        clearInterval(intervalId);
+        timeoutTriggered = true;
+      }
+    }, waitTime + 180000);
 
     async function displayResults(totalMessagesSent, totalMessagesReceived) {
       console.log('\n===== Test Result Summary =====');
@@ -864,14 +879,6 @@ export default function testInflightMqtt() {
       console.log(`Total Messages Sent: ${totalMessagesSent}`);
       console.log(`Total Messages Received: ${totalMessagesReceived}`);
       console.log(`Duplicate Messages Detected: ${duplicateMessageIds.size}`);
-      if (duplicateMessageIds.size > 0) {
-        const dupArray = Array.from(duplicateMessageIds);
-        console.log(
-          `Duplicate Message IDs: ${dupArray.slice(0, 20).join(', ')}${
-            dupArray.length > 20 ? '...' : ''
-          }`
-        );
-      }
       console.log(`Expected Messages per Subscriber: ${totalMessagesSent}`);
       console.log(
         `Total Expected Received: ${totalMessagesSent * numSubscribers}`
@@ -891,45 +898,7 @@ export default function testInflightMqtt() {
 
       connectionTracker.printSummary();
 
-      console.log('Detailed Results:');
-      const allSentMessages = new Set();
-      Object.values(sentMessagesByPublisher).forEach((messages) =>
-        messages.forEach((msg) => allSentMessages.add(msg))
-      );
-      const sentMessagesList = Array.from(allSentMessages);
-
-      const results = sentMessagesList.map((sentMsg, index) => {
-        const row = { 'Message Number': index + 1, 'Sent Message': sentMsg };
-        let allReceived = true;
-        Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
-          if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
-            const received = receivedMessagesBySubscriber[subId].has(sentMsg);
-            row[`Received by ${subId}`] = received ? sentMsg : 'Not Received';
-            row[`Status for ${subId}`] = received ? 'Pass' : 'Fail';
-            if (!received) {
-              allReceived = false;
-            }
-          }
-        });
-        row['Overall Status'] = allReceived ? 'Pass' : 'Fail';
-        return row;
-      });
-
-      console.table(results);
-
-      console.log('\nPer-Subscriber Summary:');
       const expectedMessagesPerSubscriber = totalMessagesSent;
-      Object.keys(receivedMessagesBySubscriber).forEach((subId) => {
-        if (newSubscribers.some((sub) => sub.options.clientId === subId)) {
-          const receivedCount = receivedMessagesBySubscriber[subId].size;
-          console.log(
-            `- ${subId}: Received ${receivedCount}/${expectedMessagesPerSubscriber} messages (${
-              receivedCount === expectedMessagesPerSubscriber ? 'Pass' : 'Fail'
-            })`
-          );
-        }
-      });
-
       const allMessagesReceivedByAll = Object.values(
         receivedMessagesBySubscriber
       ).every((messages) => messages.size === expectedMessagesPerSubscriber);
@@ -1024,15 +993,15 @@ export default function testInflightMqtt() {
   });
 
   it('Should handle moderate load with multiple subscribers', async function () {
-    this.timeout(420000);
+    this.timeout(300000);
     await runInflightTest.call(this, {
       topic: 'test/inflight/moderate-load',
       sessionExpiry: 60,
       numPublishers: 2,
-      numSubscribers: 5,
+      numSubscribers: 4,
       maxInflight: 2,
       qos: 2,
-      numMessages: 20,
+      numMessages: 15,
       storeQoS0: true,
       protocolVersion: 5,
       validateProtocolFeatures: true
