@@ -301,6 +301,72 @@ Test results are saved to:
 
 **No secrets required:** The test uses dynamically created accounts, eliminating the need for hardcoded credentials.
 
+#### MQTT Interoperability Tests
+
+The MQTT interoperability test suite validates the broker's compliance with MQTT v3.1.1 and v5.0 protocols.
+
+**Test Location:** `tests/integration/mqtt-interop.spec.js` and `tests/integration/mqtt-interop/`
+
+**Test Coverage:** 51 comprehensive tests covering:
+
+**MQTT v3.1.1 Protocol (13 tests):**
+- Basic connectivity and keep-alive
+- QoS 0, 1, 2 message delivery
+- QoS downgrade scenarios (pub QoS > sub QoS)
+- Clean and persistent sessions
+- Topic wildcards (+, #, combined)
+- Retained messages
+- Will messages (LWT)
+- Connection failure handling
+- Subscribe/unsubscribe operations
+- UTF-8 topic validation
+
+**MQTT v5 Protocol (38 tests):**
+- Session expiry intervals and session takeover
+- User properties in CONNECT/PUBLISH
+- Flow control (receiveMaximum, maximumPacketSize)
+- Topic aliases (create, reuse, limits, per-connection scope)
+- Subscription identifiers
+- Retained messages (v5 enhancements)
+- Will messages with delay
+- Message expiry intervals
+- Payload format indicator
+- Subscribe options (noLocal, retainAsPublished, retainHandling)
+- Request/Response pattern (responseTopic, correlationData)
+- Shared subscriptions ($share load balancing)
+- Offline message queueing
+- Zero-length client ID (server-assigned)
+- Server topic aliases
+- Session takeover message gap (known limitation documented)
+- Content type property
+- Retain handling options (RH=0/1/2)
+- Assigned client identifier
+- Maximum packet size rejection
+- Reason codes and strings
+- Duplicate client ID handling
+- Large payload handling (64KB, 256KB, binary)
+- Clean start session management
+- **ACL wildcard permissions** (security validation)
+- **ACL publish authorization** (security validation)
+
+**Running the tests:**
+The MQTT interoperability tests run as part of the integration test suite:
+
+```bash
+npm run tc:integration
+```
+
+**Features:**
+- Validates MQTT protocol compliance per OASIS spec
+- Cross-referenced with broker implementation (tahoe-mqtt/comqtt)
+- Security testing for ACL and authorization
+- Edge case and error condition coverage
+- Unique topic names per test (using timestamps)
+- Proper test isolation and cleanup
+- TestRail integration for tracking
+
+**Test IDs:** C0000001-C0000071 (for TestRail reporting)
+
 ### Cross-Repository Integration Testing
 
 The `test-integration-upstream-dynamic` job is automatically triggered when changes are pushed to the `tahoe-mqtt` repository. This ensures MQTT changes are validated against the full test suite.
