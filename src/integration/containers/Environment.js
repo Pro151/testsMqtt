@@ -185,11 +185,11 @@ export class Environment {
           new Promise((resolve) =>
             setTimeout(() => {
               console.error(
-                'TearDown timeout (3 min) - forcing completion to allow test results to be written'
+                'TearDown timeout '
               );
               setTimeout(() => {
                 console.error(
-                  'Force exiting process after grace period to prevent indefinite hanging'
+                  'Force exit'
                 );
                 process.exit(process.exitCode || 0);
               }, 30000);
