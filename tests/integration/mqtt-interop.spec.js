@@ -33,6 +33,8 @@ import testV311QosDowngrade from './mqtt-interop/v311-qos-downgrade.js';
 import testV5DuplicateClientId from './mqtt-interop/v5-duplicate-clientid.js';
 import testV5LargePayload from './mqtt-interop/v5-large-payload.js';
 import testV5CleanStartSession from './mqtt-interop/v5-clean-start-session.js';
+import testV5AclWildcardPermissions from './mqtt-interop/v5-acl-wildcard-permissions.js';
+import testV5AclPublishDenied from './mqtt-interop/v5-acl-publish-denied.js';
 
 export default function () {
   describe('MQTT v3.1.1 Protocol', function () {
@@ -176,6 +178,14 @@ export default function () {
 
     describe('Clean Start Session Management', function () {
       testV5CleanStartSession();
+    });
+
+    describe('ACL Wildcard Permissions', function () {
+      testV5AclWildcardPermissions();
+    });
+
+    describe('ACL Publish Authorization', function () {
+      testV5AclPublishDenied();
     });
   });
 }
