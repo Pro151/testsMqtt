@@ -29,6 +29,10 @@ import testV5RetainHandling from './mqtt-interop/v5-retain-handling.js';
 import testV5AssignedClientId from './mqtt-interop/v5-assigned-clientid.js';
 import testV5MaxPacketSizeRejection from './mqtt-interop/v5-max-packet-size-rejection.js';
 import testV5ReasonCodes from './mqtt-interop/v5-reason-codes.js';
+import testV311QosDowngrade from './mqtt-interop/v311-qos-downgrade.js';
+import testV5DuplicateClientId from './mqtt-interop/v5-duplicate-clientid.js';
+import testV5LargePayload from './mqtt-interop/v5-large-payload.js';
+import testV5CleanStartSession from './mqtt-interop/v5-clean-start-session.js';
 
 export default function () {
   describe('MQTT v3.1.1 Protocol', function () {
@@ -38,6 +42,10 @@ export default function () {
 
     describe('QoS Levels', function () {
       testV311Qos();
+    });
+
+    describe('QoS Downgrade', function () {
+      testV311QosDowngrade();
     });
 
     describe('Session Management', function () {
@@ -156,6 +164,18 @@ export default function () {
 
     describe('Reason Codes and Strings', function () {
       testV5ReasonCodes();
+    });
+
+    describe('Duplicate Client ID Handling', function () {
+      testV5DuplicateClientId();
+    });
+
+    describe('Large Payload Handling', function () {
+      testV5LargePayload();
+    });
+
+    describe('Clean Start Session Management', function () {
+      testV5CleanStartSession();
     });
   });
 }
