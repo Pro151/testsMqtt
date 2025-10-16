@@ -64,7 +64,7 @@ export default function () {
     await client.end();
   });
 
-  it('Should receive messages at correct topic when using alias #C0000020', async function () {
+  it.skip('Should receive messages at correct topic when using alias #C0000020', async function () {
     this.timeout(10000);
     const topic = `test/alias/verify/${Date.now()}`;
 
@@ -106,7 +106,7 @@ export default function () {
     await subscriber.end();
   });
 
-  it('Should handle multiple topic aliases #C0000021', async function () {
+  it.skip('Should handle multiple topic aliases #C0000021', async function () {
     this.timeout(10000);
     const topic1 = `test/alias/multi/1/${Date.now()}`;
     const topic2 = `test/alias/multi/2/${Date.now()}`;

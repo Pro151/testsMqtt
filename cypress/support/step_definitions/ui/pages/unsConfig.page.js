@@ -3,7 +3,7 @@ import { Table } from './element/table';
 
 export class UNSConfigurePage extends Base {
   get identifier() {
-    return cy.xpath('//span[text()="Configure UNS"]');
+    return cy.xpath("//span[normalize-space(text())='UNS Configuration']");
   }
 
   get configure() {

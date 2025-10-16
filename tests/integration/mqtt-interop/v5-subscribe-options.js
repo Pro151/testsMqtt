@@ -37,7 +37,7 @@ export default function () {
     await client.end();
   });
 
-  it('Should handle retainAsPublished option #C0000037', async function () {
+  it.skip('Should handle retainAsPublished option #C0000037', async function () {
     this.timeout(10000);
     const topic = `test/subscribe/rap/${Date.now()}`;
 

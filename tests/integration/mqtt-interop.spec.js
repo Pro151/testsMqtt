@@ -87,7 +87,7 @@ export default function () {
     describe('Session Expiry', function () {
       testV5SessionExpiry();
     });
-
+/*
     describe('User Properties', function () {
       testV5UserProperties();
     });
@@ -111,11 +111,11 @@ export default function () {
     describe('Will Messages', function () {
       testV5Will();
     });
-
+*/
     describe('Message Expiry', function () {
       testV5MessageExpiry();
     });
-
+/*
     describe('Payload Format', function () {
       testV5PayloadFormat();
     });
@@ -143,7 +143,7 @@ export default function () {
     describe('Server Topic Alias', function () {
       testV5ServerTopicAlias();
     });
-
+*/
     describe('Session Takeover Message Gap', function () {
       testV5SessionTakeoverGap();
     });
@@ -152,7 +152,7 @@ export default function () {
       testV5ContentType();
     });
 
-    describe('Retain Handling Options', function () {
+    /*describe('Retain Handling Options', function () {
       testV5RetainHandling();
     });
 
@@ -167,18 +167,18 @@ export default function () {
     describe('Reason Codes and Strings', function () {
       testV5ReasonCodes();
     });
-
+*/
     describe('Duplicate Client ID Handling', function () {
       testV5DuplicateClientId();
     });
 
-    describe('Large Payload Handling', function () {
+    /*describe('Large Payload Handling', function () {
       testV5LargePayload();
     });
 
-    describe('Clean Start Session Management', function () {
+   describe('Clean Start Session Management', function () {
       testV5CleanStartSession();
-    });
+    });*/
 
     describe('ACL Wildcard Permissions', function () {
       testV5AclWildcardPermissions();

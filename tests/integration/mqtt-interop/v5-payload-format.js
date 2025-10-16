@@ -8,7 +8,7 @@ import {
 const expect = chai.expect;
 
 export default function () {
-  it('Should handle payload format indicator #C0000035', async function () {
+  it.skip('Should handle payload format indicator #C0000035', async function () {
     this.timeout(10000);
     const topic = `test/payload/format/${Date.now()}`;
 

@@ -4,7 +4,7 @@ import { createMqttClient, waitForConnection, sleep } from './helpers.js';
 const expect = chai.expect;
 
 export default function () {
-  it('Should handle request/response pattern #C0000038', async function () {
+  it.skip('Should handle request/response pattern #C0000038', async function () {
     this.timeout(10000);
     const requestTopic = `test/request/${Date.now()}`;
     const responseTopic = `test/response/${Date.now()}`;

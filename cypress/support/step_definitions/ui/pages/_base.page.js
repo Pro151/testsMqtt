@@ -19,6 +19,10 @@ export class Base {
     return cy.get("button[mattooltip='Show filter']");
   }
 
+  get accountSearch(){
+    return cy.xpath("//input[@placeholder='Search...']");
+  }
+
   get searchInput() {
     return cy.get('input[placeholder="Search"]');
   }

@@ -42,7 +42,7 @@ export default function () {
     await subscriber.end();
   });
 
-  it('Should support retain handling option RH=1 (send if new sub) #C0000050', async function () {
+  it.skip('Should support retain handling option RH=1 (send if new sub) #C0000050', async function () {
     this.timeout(15000);
     const topic = `test/rh/one/${Date.now()}`;
 

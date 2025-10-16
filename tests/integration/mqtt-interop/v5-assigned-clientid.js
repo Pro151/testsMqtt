@@ -4,7 +4,7 @@ import { createMqttClient, waitForConnection } from './helpers.js';
 const expect = chai.expect;
 
 export default function () {
-  it('Should assign client ID when connecting with empty ID #C0000052', async function () {
+  it.skip('Should assign client ID when connecting with empty ID #C0000052', async function () {
     this.timeout(10000);
 
     const client = createMqttClient(

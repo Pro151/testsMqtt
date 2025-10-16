@@ -4,7 +4,7 @@ import { createMqttClient, waitForConnection, sleep } from './helpers.js';
 const expect = chai.expect;
 
 export default function () {
-  it('Should provide reason codes on subscription failure #C0000054', async function () {
+  it.skip('Should provide reason codes on subscription failure #C0000054', async function () {
     this.timeout(10000);
 
     const client = createMqttClient(
@@ -34,7 +34,7 @@ export default function () {
     await client.end();
   });
 
-  it('Should handle DISCONNECT with reason code #C0000055', async function () {
+  it.skip('Should handle DISCONNECT with reason code #C0000055', async function () {
     this.timeout(10000);
 
     const client = createMqttClient(

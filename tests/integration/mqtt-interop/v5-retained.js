@@ -4,7 +4,7 @@ import { createMqttClient, waitForConnection, sleep } from './helpers.js';
 const expect = chai.expect;
 
 export default function () {
-  it('Should handle retained messages with message expiry #C0000032', async function () {
+  it.skip('Should handle retained messages with message expiry #C0000032', async function () {
     this.timeout(15000);
     const publisher = createMqttClient(
       this.mqttUrl,

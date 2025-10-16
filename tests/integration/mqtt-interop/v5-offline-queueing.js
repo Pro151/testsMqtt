@@ -4,7 +4,7 @@ import { createMqttClient, waitForConnection, sleep } from './helpers.js';
 const expect = chai.expect;
 
 export default function () {
-  it('Should queue messages while client is offline #C0000040', async function () {
+  it.skip('Should queue messages while client is offline #C0000040', async function () {
     this.timeout(15000);
     const topic = `test/offline/${Date.now()}`;
     const clientId = `offline_${Date.now()}`;

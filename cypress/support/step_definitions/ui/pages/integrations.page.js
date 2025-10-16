@@ -49,13 +49,14 @@ export class IntegrationsPage extends Base {
 
   get kafkaConnectorToggle() {
     return cy.xpath(
-      '//h2[.="default"]/ancestor::div[starts-with(@class, "container")]//mat-slide-toggle'
+      '//button[@role="switch" and contains(@class, "mdc-switch")]'
     );
   }
 
   getConnectorStatus(id, status) {
     return cy.xpath(
-      `//h2[.="${id}"]/ancestor::div[starts-with(@class, "container")]/div[normalize-space(.)="${status}"]`
+      `//div[contains(@class, "tag") and contains(text(),"${status}")]`,
+      { timeout: 20000 }
     );
   }
 }

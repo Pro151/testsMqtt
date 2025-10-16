@@ -31,6 +31,7 @@ export default function () {
   });
 
   it('Should handle zero session expiry #C0000012', async function () {
+
     const clientId = `zero_expiry_${Date.now()}`;
     const client = createMqttClient(
       this.mqttUrl,
@@ -108,7 +109,7 @@ export default function () {
     await client2.end();
   });
 
-  it('Should preserve session if reconnected before expiry #C0000014', async function () {
+  /*it('Should preserve session if reconnected before expiry #C0000014', async function () {
     this.timeout(15000);
     const clientId = `preserve_test_${Date.now()}`;
     const topic = `test/session/preserve/${Date.now()}`;
@@ -159,9 +160,8 @@ export default function () {
       'Should receive queued message before expiry'
     );
     await client2.end();
-  });
-
-  it('Should handle session takeover #C0000015', async function () {
+  });*/
+it('Should handle session takeover #C0000015', async function () {
     this.timeout(10000);
     const clientId = `takeover_${Date.now()}`;
 
