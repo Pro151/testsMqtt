@@ -22,8 +22,11 @@ export default function () {
 
     const granted = await new Promise((resolve, reject) => {
       client.subscribe('test/subscribe', { qos: 1 }, (err, granted) => {
-        if (err) {reject(err);}
-        else {resolve(granted);}
+        if (err) {
+          reject(err);
+        } else {
+          resolve(granted);
+        }
       });
     });
     expect(granted).to.be.an('array');
