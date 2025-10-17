@@ -172,10 +172,10 @@ export default function () {
       testV5DuplicateClientId();
     });
 
-    /*describe('Large Payload Handling', function () {
+    describe('Large Payload Handling', function () {
       testV5LargePayload();
     });
-
+/*
    describe('Clean Start Session Management', function () {
       testV5CleanStartSession();
     });*/

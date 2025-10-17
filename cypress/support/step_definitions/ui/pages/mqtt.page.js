@@ -19,8 +19,7 @@ export class MQTTPage extends Base {
   }
 
   get searchClientsIcon() {
-    //return cy.get("button[mattooltip='Show filter']");
-    return cy.get("//mat-list-item[.//mat-icon[@data-mat-icon-name='mqtt']]");
+    return cy.get("button[mattooltip='Show filter']");
   }
   //#endregion
 

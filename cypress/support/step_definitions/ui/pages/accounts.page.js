@@ -27,7 +27,7 @@ export class AccountsPage extends Base {
   }
 
   get leActivationToken() {
-    return cy.xpath("//button[normalize-space()='key_vertical LE Activation Token']");
+    return cy.xpath('//mat-icon[.="vpn_key"]/ancestor::button');
   }
 
   get generatedToken() {
