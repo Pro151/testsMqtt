@@ -2,7 +2,7 @@ import * as chai from 'chai';
 import {
   createMqttClient,
   waitForConnection,
-  waitForMessage,
+  //waitForMessage,
   sleep
 } from './helpers.js';
 
