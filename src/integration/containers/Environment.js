@@ -31,8 +31,10 @@ export class Environment {
     this.network = null;
     this.mqttPort = null;
     this.uiPort = null;
-    this.writer = null;
+    this.writers = [];
+    this.logStreams = [];
     this.detected = null;
+    this.containers = [];
     this.summary = {
       times: 0,
       tests: []
@@ -43,21 +45,24 @@ export class Environment {
     if (this.environment.toLowerCase() !== 'static') {
       this.network = await new Network().start();
 
-      await this._redisContainer(this.network);
-      await this._postgresContainer(this.network);
+      this.containers.push(await this._redisContainer(this.network));
+      this.containers.push(await this._postgresContainer(this.network));
       const mqttmigrate = await this._migrationContainer(this.network);
+      this.containers.push(mqttmigrate);
       await this._streamLogs(mqttmigrate);
 
-      await this._keycloakContainer(this.network);
-      await this._deContainer(this.network);
-      await this._zookeeperContainer(this.network);
-      await this._kafkaContainer(this.network);
+      this.containers.push(await this._keycloakContainer(this.network));
+      this.containers.push(await this._deContainer(this.network));
+      this.containers.push(await this._zookeeperContainer(this.network));
+      this.containers.push(await this._kafkaContainer(this.network));
       await this._listDockerContainers();
       const mqtt = await this._mqttContainer(this.network);
+      this.containers.push(mqtt);
       await this._listDockerContainers();
       const ui = await this._uiContainer(this.network);
+      this.containers.push(ui);
       await this._listDockerContainers();
-      await halt(20); // allow containers to run 20 seconds before the initial start
+      await halt(20);
 
       this.mqttPort = mqtt.getMappedPort(1882);
       this.uiPort = ui.getMappedPort(443);
@@ -81,15 +86,120 @@ export class Environment {
 
   tearDown = async function () {
     if (this.environment.toLowerCase() !== 'static') {
-      this.writer.close();
-      if (this.summary.times > 0) {
-        throw new Error(
-          `Critical errors detected '${
+      const cleanup = async () => {
+        console.log('Stopping Docker containers...');
+        for (const container of this.containers) {
+          try {
+            await Promise.race([
+              container.stop({ timeout: 0 }),
+              new Promise((_, reject) =>
+                setTimeout(
+                  () => reject(new Error('Container force stop timeout')),
+                  10000
+                )
+              )
+            ]);
+            console.log(`Stopped container: ${container.getName()}`);
+          } catch (err) {
+            console.error(
+              `Failed to stop container ${container.getName()}: ${err.message}`
+            );
+          }
+        }
+
+        if (this.network) {
+          try {
+            await Promise.race([
+              this.network.stop(),
+              new Promise((_, reject) =>
+                setTimeout(
+                  () => reject(new Error('Network stop timeout')),
+                  10000
+                )
+              )
+            ]);
+            console.log('Network stopped successfully');
+          } catch (err) {
+            console.error(`Failed to stop network: ${err.message}`);
+          }
+        }
+
+        console.log('Cleaning up log streams...');
+        for (const logStream of this.logStreams) {
+          try {
+            logStream.removeAllListeners();
+            logStream.destroy();
+            console.log('Log stream cleaned and destroyed');
+          } catch (err) {
+            console.error('Error cleaning log stream:', err.message);
+          }
+        }
+
+        console.log('Closing all writer streams...');
+        const writerClosePromises = this.writers.map((writer, index) => {
+          return Promise.race([
+            new Promise((resolve, reject) => {
+              writer.end(() => {
+                console.log(`Writer ${index + 1} closed successfully`);
+                resolve();
+              });
+              writer.on('error', (err) => {
+                console.error(`Error closing writer ${index + 1}:`, err);
+                reject(err);
+              });
+            }),
+            new Promise((_, reject) =>
+              setTimeout(
+                () => reject(new Error(`Writer ${index + 1} close timeout`)),
+                30000
+              )
+            )
+          ]).catch((err) => {
+            console.warn(`Writer ${index + 1} close warning:`, err.message);
+            writer.destroy();
+          });
+        });
+
+        await Promise.all(writerClosePromises).catch((err) => {
+          console.error('Some writers failed to close:', err);
+        });
+
+        if (this.summary.times > 0) {
+          const errorMessage = `Critical errors detected '${
             this.summary.times
-          }' time(s) during execution of the following tests:\n
-              [${this.summary.tests.join(', ')}]
-              `
-        );
+          }' time(s) during execution of the following tests:
+[${this.summary.tests.join(', ')}]`;
+          console.error('\n' + '='.repeat(80));
+          console.error('CRITICAL ERRORS DETECTED:');
+          console.error(errorMessage);
+          console.error('='.repeat(80) + '\n');
+          process.exitCode = 1;
+        }
+
+        console.log('TearDown completed successfully');
+      };
+
+      try {
+        await Promise.race([
+          cleanup(),
+          new Promise((resolve) =>
+            setTimeout(() => {
+              console.error(
+                'TearDown timeout '
+              );
+              setTimeout(() => {
+                console.error(
+                  'Force exit'
+                );
+                process.exit(process.exitCode || 0);
+              }, 30000);
+              resolve();
+            }, 180000)
+          )
+        ]);
+      } catch (err) {
+        console.error('TearDown error:', err);
+        process.exitCode = 1;
       }
     }
   };
@@ -151,10 +261,15 @@ export class Environment {
 
   _streamLogs = async function (container) {
     const containerName = container.getName();
-    this.writer = fs.createWriteStream(`./reports/${containerName}.log`);
-    (await container.logs())
+    const writer = fs.createWriteStream(`./reports/${containerName}.log`);
+    this.writers.push(writer);
+
+    const logStream = await container.logs();
+    this.logStreams.push(logStream);
+
+    logStream
       .on('data', (line) => {
-        this.writer.write(line);
+        writer.write(line);
         if (this.errors.some((err) => line.includes(err)) === true) {
           this.detected++;
           this.summary.times++;

@@ -44,6 +44,3 @@ Feature: IDE - UNS Rules - UI
         And I click-wait on the saveUns element on the 'Configure' page
         And I click-wait on the confirmSaveUnsStructure element on the 'Configure' page
         Then I reload the current page
-
-
-

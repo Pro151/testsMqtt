@@ -19,6 +19,7 @@ import testUNS from './uns.spec.js';
 import testRulesStructureTopics from './uns.rules.spec.js';
 import testSpecificCases from './specific.spec.js';
 import testInflightMqtt from './inflightMqtt.spec.js';
+import testMqttInterop from './mqtt-interop.spec.js';
 
 const expect = chai.expect;
 const envType = process.env.ENVIRONMENT || 'dynamic';
@@ -113,6 +114,30 @@ describe('Litmus UNS', function () {
     });
 
     testBroker();
+  });
+
+  describe('MQTT Interoperability Test', function () {
+    before(async function () {
+      this.clientUsername = unwrap('mqtt_test_{create_randint}');
+      const token = await authenticate(env.url);
+      const accHandler = new Account(env.url, token);
+      const acc = await accHandler.createAccount(this.clientUsername);
+      this.clientPassword = acc.data.data.accountCreate.password;
+
+      const accounts = await accHandler.getAllAccounts();
+      const accid = accHandler.getAccountID(accounts, this.clientUsername);
+      await accHandler.accountAddRules(accid, '#', 'publishSubscribe');
+      await accHandler.wait(3);
+
+      this.mqttUrl = env.getMqttUrl();
+      this.url = env.url;
+    });
+
+    afterEach(async function () {
+      return testrail.saveResult(this.currentTest);
+    });
+
+    testMqttInterop();
   });
 
   describe('Dashboard', function () {
