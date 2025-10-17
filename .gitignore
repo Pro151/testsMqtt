@@ -1,0 +1,28 @@
+# === Global Rules ===
+.env
+
+node_modules
+
+# === Specific Rules ===
+videos
+cy-dynamic
+downloads.htm
+debug.feature
+*.log
+*.graphql
+debug.json
+results.json
+results.xml
+stress.log
+cy.results.xml
+cy.results.json
+cy.custom.json
+cy.results.html
+cy.results.ndjson
+logs
+
+# === Docker Specific Rules ===
+de-data
+postgresql-data
+redis-data
+grafana-data

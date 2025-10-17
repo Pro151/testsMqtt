@@ -1,0 +1,107 @@
+{
+  "name": "tahoe-tests",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "API and UI tests for IDE project.",
+  "scripts": {
+    "format:write": "npx prettier --write .",
+    "lint:check": "npx eslint .",
+    "lint:fix": "npx eslint --fix .",
+    "zip": "tar -zcf modules.tar.gz ./node_modules",
+    "unzip": "tar -xf modules.tar.gz",
+    "unzip-cache": "tar -xf cypress-cache.tar.gz -C /root/.cache/Cypress",
+    "delete:modules": "rm -rf node_modules",
+    "delete:zipped": "rm modules.tar.gz",
+    "cypress": "npx cypress open",
+    "produce": "node ./scripts/kafka-test.js produce",
+    "consume": "node ./scripts/kafka-test.js consume",
+    "test:api": "npx cypress run --spec 'cypress/tests/api/*.feature' --browser electron -q",
+    "test:ui": "npx cypress run --spec 'cypress/tests/ui/*.feature' --env tags=\"not @ignore\" --browser chrome -q",
+    "tc:ui": "node ./scripts/run_cy_dynamic.js",
+    "debug:ui": "npx cypress run --spec 'cypress/tests/ui/*.feature' --env tags=@debug --browser chrome -q",
+    "test:integrations": "npx cypress run --spec 'tests/**/*.feature' --env tags=@integrations --browser electron -q",
+    "tc:examples": "npx mocha ./tests/integration/examples --grep @example --require dotenv/config --timeout 300000",
+    "tc:compose": "npx mocha ./tests/integration/examples --grep @compose --require dotenv/config --timeout 300000",
+    "tc:debug": "npx mocha ./tests/integration --grep @debug --require dotenv/config --timeout 300000 -R mocha-multi --reporter-options spec=-,json=reports/debug.json",
+    "tc:local": "npx mocha ./tests/integration/examples --grep @local --require dotenv/config --timeout 300000",
+    "tc:integration": "npx mocha ./tests/integration/testcontainers.test.js --require dotenv/config --timeout 600000 --slow 10000 -R mocha-multi --reporter-options spec=-,json=reports/results.json,xunit=reports/results.xml",
+    "le:integration": "npx mocha ./tests/integration/le.spec.test.js --require dotenv/config --timeout 600000 --slow 10000 -R mocha-multi --reporter-options spec=-,json=reports/results.json,xunit=reports/results.xml",
+    "tc:integration:docker": "docker run --rm --name tcs -v /var/run/docker.sock:/var/run/docker.sock -w /tests -v .:/tests -e ISDOCKER=true -it almeidh/ide:cypress npm run tc:integration",
+    "tc:ui:docker": "docker run --name cypress --rm -it -v .:/tahoe-tests almeidh/ide:cypress /bin/bash",
+    "docker:build:deps": "npm run delete:modules && npm run delete:zipped && docker run --rm --name build-deps -v /var/run/docker.sock:/var/run/docker.sock -v .:/tahoe-tests -it almeidh/ide:cypress npm ci && npm run zip && npm run delete:modules"
+  },
+  "prettier": {
+    "trailingComma": "none",
+    "singleQuote": true
+  },
+  "pre-commit": [
+    "lint:fix",
+    "format:write"
+  ],
+  "cypress-cucumber-preprocessor": {
+    "nonGlobalStepDefinitions": false,
+    "stepDefinitions": "cypress/support/step_definitions/**/*.js",
+    "messages": {
+      "enabled": false,
+      "output": "./reports/cy.results.ndjson"
+    },
+    "json": {
+      "enabled": false,
+      "output": "./reports/cy.results.json"
+    },
+    "html": {
+      "enabled": true,
+      "output": "./reports/cy.results.html"
+    }
+  },
+  "keywords": [
+    "Cypress",
+    "GraphQL",
+    "API",
+    "Node@20",
+    "Testing",
+    "IDE",
+    "MQTT",
+    "Kafka"
+  ],
+  "author": "Almeid Hodzic",
+  "license": "ISC",
+  "dependencies": {
+    "@babel/eslint-parser": "7.23.3",
+    "@badeball/cypress-cucumber-preprocessor": "20.1.0",
+    "@bahmutov/cypress-esbuild-preprocessor": "2.2.0",
+    "@kafkajs/zstd": "0.1.1",
+    "@testcontainers/kafka": "10.6.0",
+    "async-mqtt": "2.6.3",
+    "async-redis": "2.0.0",
+    "axios": "^1.7.2",
+    "chai": "5.0.3",
+    "csv-parse": "^5.6.0",
+    "cypress": "13.13.0",
+    "cypress-keycloak": "2.0.2",
+    "cypress-multi-reporters": "1.6.4",
+    "cypress-on-fix": "1.0.3",
+    "cypress-xpath": "2.0.1",
+    "dotenv": "16.4.5",
+    "eslint": "8.49.0",
+    "eslint-plugin-cypress": "2.15.1",
+    "json2csv": "^6.0.0-alpha.2",
+    "kafkajs": "2.2.4",
+    "loglevel": "1.8.1",
+    "mocha": "10.2.0",
+    "mocha-junit-reporter": "2.2.1",
+    "mocha-multi": "1.1.7",
+    "mqtt": "5.3.4",
+    "pg": "8.11.3",
+    "pre-commit": "1.2.2",
+    "prettier": "3.0.3",
+    "tar-fs": "3.0.6",
+    "testcontainers": "10.6.0",
+    "testrail-api": "1.3.6",
+    "underscore": "1.13.6",
+    "yargs": "^17.7.2",
+    "yargs-parser": "^21.1.1",
+    "commander": "^12.1.0",
+    "uuid": "^10.0.0"
+  }
+}
